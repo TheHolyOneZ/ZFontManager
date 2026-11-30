@@ -252,6 +252,8 @@ export const ipc = {
   exportFonts: (paths: string[], destDir: string) =>
     invoke<number>("export_fonts", { paths, destDir }),
   adobeAvailable: () => invoke<boolean>("adobe_available"),
+  studioAvailable: () => invoke<boolean>("studio_available"),
+  openInStudio: (paths: string[]) => invoke<void>("studio_open", { paths }),
   applyFontInApp: (app: AdobeApp, postscriptName: string, label: string) =>
     invoke<string>("apply_font_in_app", { app, postscriptName, label }),
   affinityLink: () => invoke<AffinityConnection | null>("affinity_link"),

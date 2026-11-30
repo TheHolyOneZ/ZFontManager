@@ -166,7 +166,9 @@
   "about.githubUser": "TheHolyOneZ on GitHub",
   "about.moreProjects": "More projects",
   "about.landing": "Landing & download page",
+  "about.studio": "ZFontStudio, the font editor",
   "about.source": "ZFontManager source",
+  "about.studioSource": "ZFontStudio source",
   "drop.title": "Drop to install",
   "drop.sub": "Font files, folders, or .zip archives",
   "drop.linkTitle": "Add to library",
@@ -834,5 +836,9 @@
   "appearance.mode": "Mode",
   "settingsNav.tourLabel": "Guided tour",
   "palette.appearance": "Change theme and colors",
-  "palette.sidebar": "Customize sidebar"
+  "palette.sidebar": "Customize sidebar",
+  "menu.openInStudio": "Open in ZFontStudio",
+  "toast.couldntOpenInStudio": "Couldn't open in ZFontStudio",
+  "toast.studioNotInstalled": "ZFontStudio isn't installed yet",
+  "toast.studioNotInstalledDetail": "Its download page is now open in your browser."
 }

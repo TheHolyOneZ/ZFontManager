@@ -4,6 +4,28 @@ All notable changes to ZFontManager are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.20.0] — 2026-11-30
+
+### Added
+
+- **Open in ZFontStudio.** [ZFontStudio](https://zsync.eu/zfontstudio/) is the
+  new font editor that goes with ZFontManager, free and
+  [open source](https://github.com/TheHolyOneZ/ZFontStudio) like it. Right-click
+  a family and choose Open in ZFontStudio, or click the pen-and-ruler button
+  next to the star in the details panel. The upright regular style opens in
+  ZFontStudio, which starts if it isn't running yet. If ZFontStudio isn't
+  installed, the button opens its download page instead. About links to it
+  too.
+- **Test fonts straight from ZFontStudio.** Test in ZFontManager, in
+  ZFontStudio, installs the font you are working on so you can try it in any
+  app right away. It shows up in your library while the test runs. It is
+  removed when you end the test or close either app, and at the next start if
+  something crashed. Show in ZFontManager brings this window forward with
+  that family selected.
+- The two apps talk over a private connection on your computer that only
+  they can use. Nothing goes over the network, and the Privacy section of the
+  README lists it.
+
 ## [0.19.1] — 2026-11-27
 
 ### Added

@@ -168,7 +168,9 @@
   "about.githubUser": "TheHolyOneZ en GitHub",
   "about.moreProjects": "Más proyectos",
   "about.landing": "Página del proyecto y descargas",
+  "about.studio": "ZFontStudio, el editor de fuentes",
   "about.source": "Código fuente de ZFontManager",
+  "about.studioSource": "Código fuente de ZFontStudio",
   "drop.title": "Suelta para instalar",
   "drop.sub": "Archivos de fuente, carpetas o archivos .zip",
   "drop.linkTitle": "Añadir a la biblioteca",
@@ -861,5 +863,9 @@
   "bulk.title_many": "Etiquetar {count} fuentes",
   "bulk.create_many": "Crear «{tag}» y añadirla a {count} fuentes",
   "palette.appearance": "Cambiar tema y colores",
-  "palette.sidebar": "Personalizar barra lateral"
+  "palette.sidebar": "Personalizar barra lateral",
+  "menu.openInStudio": "Abrir en ZFontStudio",
+  "toast.couldntOpenInStudio": "No se pudo abrir en ZFontStudio",
+  "toast.studioNotInstalled": "ZFontStudio aún no está instalado",
+  "toast.studioNotInstalledDetail": "Se ha abierto su página de descarga en el navegador."
 }

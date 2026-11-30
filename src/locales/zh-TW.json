@@ -164,7 +164,9 @@
   "about.githubUser": "TheHolyOneZ 的 GitHub",
   "about.moreProjects": "更多專案",
   "about.landing": "介紹與下載頁",
+  "about.studio": "ZFontStudio 字型編輯器",
   "about.source": "ZFontManager 原始碼",
+  "about.studioSource": "ZFontStudio 原始碼",
   "drop.title": "放開以安裝",
   "drop.sub": "字型檔、資料夾或 .zip 壓縮檔",
   "drop.linkTitle": "加入字型庫",
@@ -807,5 +809,9 @@
   "tour.palette.title": "命令面板和快速鍵",
   "tour.palette.body": "{mod} K 開啟命令面板，可以輸入任何操作或字型名稱。按 ? 檢視所有鍵盤快速鍵。",
   "palette.appearance": "變更主題和顏色",
-  "palette.sidebar": "自訂側邊欄"
+  "palette.sidebar": "自訂側邊欄",
+  "menu.openInStudio": "在 ZFontStudio 中開啟",
+  "toast.couldntOpenInStudio": "無法在 ZFontStudio 中開啟",
+  "toast.studioNotInstalled": "尚未安裝 ZFontStudio",
+  "toast.studioNotInstalledDetail": "已在瀏覽器中開啟其下載頁面。"
 }

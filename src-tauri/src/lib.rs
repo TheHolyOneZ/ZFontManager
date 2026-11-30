@@ -18,6 +18,8 @@ mod repair;
 mod scanner;
 mod sound;
 mod store;
+#[cfg(feature = "studio-bridge")]
+mod studio_bridge;
 mod watcher;
 
 use font_types::{FontFace, FontSource, TrashEntry};
@@ -917,6 +919,25 @@ fn open_url(url: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn studio_available() -> bool {
+    #[cfg(feature = "studio-bridge")]
+    return studio_bridge::available().await;
+    #[cfg(not(feature = "studio-bridge"))]
+    false
+}
+
+#[tauri::command]
+async fn studio_open(paths: Vec<String>) -> Result<(), String> {
+    #[cfg(feature = "studio-bridge")]
+    return studio_bridge::open(paths).await;
+    #[cfg(not(feature = "studio-bridge"))]
+    {
+        let _ = paths;
+        Err("not available".into())
+    }
+}
+
+#[tauri::command]
 fn adobe_available() -> bool {
     adobe::available()
 }
@@ -1050,6 +1071,8 @@ pub fn run() {
     let mut state = store::load();
     diag::session_start();
     activation::reconcile(&mut state);
+    #[cfg(feature = "studio-bridge")]
+    studio_bridge::cleanup_leftovers();
 
     let watch_enabled = state.watch_enabled;
     let ui_scale_pref = state
@@ -1072,6 +1095,11 @@ pub fn run() {
         .manage(Store(std::sync::Mutex::new(state)))
         .manage(watcher::WatchHandle(std::sync::Mutex::new(None)))
         .setup(move |app| {
+            #[cfg(feature = "studio-bridge")]
+            {
+                app.manage(studio_bridge::StudioBridge(std::sync::Mutex::new(None)));
+                studio_bridge::start(app.handle());
+            }
             #[cfg(target_os = "macos")]
             install_macos_zoom_monitor(app.handle().clone());
             if let Some(window) = app.get_webview_window("main") {
@@ -1174,13 +1202,17 @@ pub fn run() {
             default_library_dir,
             open_url,
             adobe_available,
-            apply_font_in_app
+            apply_font_in_app,
+            studio_available,
+            studio_open
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 revert_session_activations(app);
+                #[cfg(feature = "studio-bridge")]
+                studio_bridge::shutdown(app);
             }
         });
 }

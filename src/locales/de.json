@@ -166,7 +166,9 @@
   "about.githubUser": "TheHolyOneZ auf GitHub",
   "about.moreProjects": "Weitere Projekte",
   "about.landing": "Projekt- und Downloadseite",
+  "about.studio": "ZFontStudio, der Schrift-Editor",
   "about.source": "ZFontManager-Quellcode",
+  "about.studioSource": "ZFontStudio-Quellcode",
   "drop.title": "Loslassen zum Installieren",
   "drop.sub": "Schriftdateien, Ordner oder .zip-Archive",
   "drop.linkTitle": "Zur Bibliothek hinzufügen",
@@ -834,5 +836,9 @@
   "tour.palette.title": "Befehlspalette und Tastenkürzel",
   "tour.palette.body": "{mod} K öffnet eine Palette, in die du jede Aktion oder den Namen einer Schrift tippen kannst. Mit ? siehst du alle Tastenkürzel.",
   "palette.appearance": "Design und Farben ändern",
-  "palette.sidebar": "Seitenleiste anpassen"
+  "palette.sidebar": "Seitenleiste anpassen",
+  "menu.openInStudio": "In ZFontStudio öffnen",
+  "toast.couldntOpenInStudio": "Konnte nicht in ZFontStudio geöffnet werden",
+  "toast.studioNotInstalled": "ZFontStudio ist noch nicht installiert",
+  "toast.studioNotInstalledDetail": "Die Downloadseite wurde im Browser geöffnet."
 }

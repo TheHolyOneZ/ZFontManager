@@ -1,5 +1,5 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
   Columns2,
   Copy,
@@ -11,6 +11,7 @@ import {
   Image as ImageIcon,
   ImageOff,
   ImagePlus,
+  PencilRuler,
   PenTool,
   Power,
   Star,
@@ -23,6 +24,7 @@ import { toast } from "../design/primitives/Toast";
 import { allTags, familiesFor, useFontStore, type Family } from "../state/fontStore";
 import { ipc } from "./ipc";
 import { exportSpecimen } from "./specimen";
+import { STUDIO_URL, studioPaths } from "./studio";
 import { t } from "./i18n";
 
 export async function exportFamily(family: Family) {
@@ -234,6 +236,25 @@ export function buildSelectionMenu(names: string[]): MenuItem[] {
   ];
 }
 
+export async function openInStudio(family: Family) {
+  const installed = await ipc.studioAvailable().catch(() => false);
+  useFontStore.setState({ studioAvailable: installed });
+  if (!installed) {
+    try {
+      await openUrl(STUDIO_URL);
+      toast.info(t("toast.studioNotInstalled"), t("toast.studioNotInstalledDetail"));
+    } catch {
+      toast.error(t("toast.couldntOpenLink"), STUDIO_URL);
+    }
+    return;
+  }
+  try {
+    await ipc.openInStudio(studioPaths(family.faces));
+  } catch (e) {
+    toast.error(t("toast.couldntOpenInStudio"), String(e));
+  }
+}
+
 export function buildFamilyMenu(family: Family): MenuItem[] {
   const s = useFontStore.getState();
   if (s.selection.length > 1 && s.selection.includes(family.name)) {
@@ -266,6 +287,11 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
       label: t(favorite ? "menu.removeFromFavorites" : "menu.addToFavorites"),
       icon: <Star size={14} strokeWidth={1.5} />,
       action: () => void s.toggleFavorite(family.name),
+    },
+    {
+      label: t("menu.openInStudio"),
+      icon: <PencilRuler size={14} strokeWidth={1.5} />,
+      action: () => void openInStudio(family),
     },
     ...(s.adobeAvailable
       ? [

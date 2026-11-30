@@ -166,7 +166,9 @@
   "about.githubUser": "TheHolyOneZ a GitHubon",
   "about.moreProjects": "További projektek",
   "about.landing": "Weboldal és letöltés",
+  "about.studio": "ZFontStudio, a betűszerkesztő",
   "about.source": "A ZFontManager forráskódja",
+  "about.studioSource": "A ZFontStudio forráskódja",
   "drop.title": "Dobd rá a telepítéshez",
   "drop.sub": "Betűtípusfájlok, mappák vagy .zip-archívumok",
   "drop.linkTitle": "Hozzáadás a betűtípustárhoz",
@@ -834,5 +836,9 @@
   "tour.palette.title": "Parancspaletta és billentyűparancsok",
   "tour.palette.body": "A(z) {mod} K megnyit egy palettát, ahová bármilyen műveletet vagy betűtípusnevet beírhatsz. A ? megmutatja az összes billentyűparancsot.",
   "palette.appearance": "Téma és színek módosítása",
-  "palette.sidebar": "Oldalsáv testreszabása"
+  "palette.sidebar": "Oldalsáv testreszabása",
+  "menu.openInStudio": "Megnyitás a ZFontStudióban",
+  "toast.couldntOpenInStudio": "Nem sikerült megnyitni a ZFontStudióban",
+  "toast.studioNotInstalled": "A ZFontStudio még nincs telepítve",
+  "toast.studioNotInstalledDetail": "A letöltőoldala megnyílt a böngészőben."
 }

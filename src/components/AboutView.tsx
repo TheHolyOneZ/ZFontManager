@@ -1,13 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { motion } from "motion/react";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { ArrowUpRight, Download, Globe, HardDrive } from "lucide-react";
+import { ArrowUpRight, Download, Globe, HardDrive, PencilRuler } from "lucide-react";
 import { useEffect, useState } from "react";
 import { spring, springSoft, staggerDelay } from "../design/springs";
 import { toast } from "../design/primitives/Toast";
 import { t as translate, useT, type TKey } from "../lib/i18n";
 import { APP_LICENSE, APP_VERSION } from "../lib/version";
 import { ipc } from "../lib/ipc";
+import { STUDIO_URL } from "../lib/studio";
 import VariableProximity from "./VariableProximity";
 
 function GithubGlyph({ size = 16 }: { size?: number }) {
@@ -45,6 +46,18 @@ const LINKS: { key: TKey; sub: string; url: string; icon: React.ReactNode }[] = 
     key: "about.source",
     sub: "github.com/TheHolyOneZ/ZFontManager",
     url: "https://github.com/TheHolyOneZ/ZFontManager",
+    icon: <GithubGlyph />,
+  },
+  {
+    key: "about.studio",
+    sub: "zsync.eu/zfontstudio",
+    url: STUDIO_URL,
+    icon: <PencilRuler size={16} strokeWidth={1.5} />,
+  },
+  {
+    key: "about.studioSource",
+    sub: "github.com/TheHolyOneZ/ZFontStudio",
+    url: "https://github.com/TheHolyOneZ/ZFontStudio",
     icon: <GithubGlyph />,
   },
 ];

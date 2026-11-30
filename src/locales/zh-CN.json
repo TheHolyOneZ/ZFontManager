@@ -166,7 +166,9 @@
   "about.githubUser": "TheHolyOneZ 的 GitHub",
   "about.moreProjects": "更多项目",
   "about.landing": "介绍与下载页",
+  "about.studio": "ZFontStudio 字体编辑器",
   "about.source": "ZFontManager 源代码",
+  "about.studioSource": "ZFontStudio 源代码",
   "drop.title": "拖放以安装",
   "drop.sub": "字体文件、文件夹或 .zip 压缩包",
   "drop.linkTitle": "添加到字体库",
@@ -815,5 +817,9 @@
   "tour.palette.title": "命令面板和快捷键",
   "tour.palette.body": "{mod} K 打开命令面板，可以输入任何操作或字体名称。按 ? 查看全部键盘快捷键。",
   "palette.appearance": "更改主题和颜色",
-  "palette.sidebar": "自定义侧边栏"
+  "palette.sidebar": "自定义侧边栏",
+  "menu.openInStudio": "在 ZFontStudio 中打开",
+  "toast.couldntOpenInStudio": "无法在 ZFontStudio 中打开",
+  "toast.studioNotInstalled": "尚未安装 ZFontStudio",
+  "toast.studioNotInstalledDetail": "已在浏览器中打开其下载页面。"
 }

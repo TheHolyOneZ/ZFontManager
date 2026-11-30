@@ -170,7 +170,9 @@
   "about.githubUser": "TheHolyOneZ на GitHub",
   "about.moreProjects": "Другие проекты",
   "about.landing": "Страница проекта и загрузки",
+  "about.studio": "ZFontStudio, редактор шрифтов",
   "about.source": "Исходный код ZFontManager",
+  "about.studioSource": "Исходный код ZFontStudio",
   "drop.title": "Отпустите, чтобы установить",
   "drop.sub": "Файлы шрифтов, папки или .zip-архивы",
   "drop.linkTitle": "Добавить в библиотеку",
@@ -888,5 +890,9 @@
   "tour.palette.title": "Палитра команд и горячие клавиши",
   "tour.palette.body": "{mod} K открывает палитру, где можно ввести любое действие или название шрифта. Нажмите ?, чтобы увидеть все горячие клавиши.",
   "palette.appearance": "Сменить тему и цвета",
-  "palette.sidebar": "Настроить боковую панель"
+  "palette.sidebar": "Настроить боковую панель",
+  "menu.openInStudio": "Открыть в ZFontStudio",
+  "toast.couldntOpenInStudio": "Не удалось открыть в ZFontStudio",
+  "toast.studioNotInstalled": "ZFontStudio ещё не установлен",
+  "toast.studioNotInstalledDetail": "Страница загрузки открыта в браузере."
 }

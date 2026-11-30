@@ -12,7 +12,7 @@ from one clean, fast, native app. Your fonts never leave your machine.
 <br>
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-7c3aed?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.19.1-5b21b6?style=flat-square)](https://zsync.eu/zfontmanager/)
+[![Version](https://img.shields.io/badge/Version-0.20.0-5b21b6?style=flat-square)](https://zsync.eu/zfontmanager/)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20·%20Windows%20·%20macOS-2d2a4a?style=flat-square)](#-platform-notes)
 [![Languages](https://img.shields.io/badge/Languages-9-4f46e5?style=flat-square)](#-translations)
 [![Built with Tauri](https://img.shields.io/badge/Built%20with-Tauri%20v2-24C8DB?style=flat-square)](https://tauri.app)
@@ -46,6 +46,7 @@ from one clean, fast, native app. Your fonts never leave your machine.
   - [Try a font before committing](#try-a-font-before-committing)
   - [Apply a font in Photoshop or Illustrator](#apply-a-font-in-photoshop-or-illustrator)
   - [Auto-activate for Affinity by Canva](#auto-activate-for-affinity-by-canva)
+  - [Edit and test fonts with ZFontStudio](#edit-and-test-fonts-with-zfontstudio)
   - [Browse and download free fonts](#browse-and-download-free-fonts)
   - [Installing fonts](#installing-fonts)
   - [Activate a whole library at once](#activate-a-whole-library-at-once)
@@ -93,7 +94,7 @@ ZFontManager is the answer to both:
   Everything happens on your machine.
 
 > [!NOTE]
-> ZFontManager is currently at **version 0.19.1** — see the
+> ZFontManager is currently at **version 0.20.0** — see the
 > [changelog](CHANGELOG.md) for what's new. It's already very usable
 > day-to-day, but expect the occasional rough edge — and please
 > [report anything odd](https://github.com/TheHolyOneZ/ZFontManager/issues)!
@@ -236,6 +237,28 @@ address and protocol it already knows work.
 > [!NOTE]
 > Affinity by Canva ships for Windows and macOS only, so this section is
 > hidden on Linux and the watcher never runs there.
+
+### Edit and test fonts with ZFontStudio
+
+[ZFontStudio](https://zsync.eu/zfontstudio/) is the font editor that goes with
+ZFontManager. It is free and open source too, and its code is
+[on GitHub](https://github.com/TheHolyOneZ/ZFontStudio). Right-click a family →
+**"Open in ZFontStudio"**, or click the pen-and-ruler button next to the star in
+the details panel, to edit it there. The upright regular style opens in the
+ZFontStudio window you already have, or ZFontStudio starts if it isn't
+running. If ZFontStudio isn't installed yet, the same button opens its
+download page in your browser instead. About → ZFontStudio links there as well.
+
+It works the other way round too. **"Test in ZFontManager"** in ZFontStudio
+hands the font you are drawing to ZFontManager, which installs a copy for as
+long as the test runs. It shows up in your library and in every other app, and
+it is removed again when you end the test or close either app. If something
+crashes mid-test, ZFontManager cleans up at its next start. **"Show in
+ZFontManager"** brings this window forward with that family selected.
+
+The two apps talk over a private connection on your computer, protected by a
+random key that only they can read. Nothing goes over the network; see
+[Privacy](#-privacy).
 
 ### Browse and download free fonts
 
@@ -744,9 +767,10 @@ an adjective. Here is the complete list:
 | Feature | Default | What it contacts | Leaves your machine? |
 |---|---|---|---|
 | Affinity auto-activation | **Off** | `localhost:6767` — Affinity's own server, on your computer | **No.** Loopback only |
+| ZFontStudio link | **On** | Nothing. ZFontManager listens on a private local socket (a named pipe on Windows) that only ZFontStudio can use, with a random key kept in your user folder | **No.** It never touches the network |
 | Online font browser | **Off** | `api.fontsource.org` for the Google Fonts catalogue; `cdn.jsdelivr.net` for the small previews in the list; `raw.githubusercontent.com` for font files and licences; `github.com` and `release-assets.githubusercontent.com` for Nerd Fonts releases | **Yes** — your IP and the fonts you download, to those hosts only. Nothing about your existing library. |
 
-When either feature is off, the app makes no connection attempt at all: no
+When the Affinity watcher or the font browser is off, the app makes no connection attempt at all: no
 watcher runs, no probe fires, no catalogue is fetched. The Affinity conversation
 never leaves your computer — no DNS lookup, no packet on your network. The font
 browser does reach real servers — Fontsource and GitHub — and the row above
@@ -754,8 +778,8 @@ says exactly which and what they receive: your IP address, the catalogue
 request, and the fonts you choose to download. Both publish a privacy policy,
 neither is an ad network, and nothing is sent until you act.
 
-Anything added in future goes in that table, off by default, disclosed before
-you switch it on.
+Anything added in future that reaches beyond your computer goes in that
+table, off by default, disclosed before you switch it on.
 
 Don't take our word for it — the entire source code is
 [public](https://github.com/TheHolyOneZ/ZFontManager).

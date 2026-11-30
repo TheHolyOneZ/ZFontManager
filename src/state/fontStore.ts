@@ -144,6 +144,7 @@ interface FontStore {
   nerdPreviewPath: string | null;
 
   adobeAvailable: boolean;
+  studioAvailable: boolean;
   motionPref: MotionPref;
   transparencyPref: TransparencyPref;
   closeToTray: boolean;
@@ -411,6 +412,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   nerdDetail: null,
   nerdPreviewPath: null,
   adobeAvailable: false,
+  studioAvailable: false,
   motionPref: "system",
   soundPref: "off",
   themePref: "dark",
@@ -530,6 +532,19 @@ export const useFontStore = create<FontStore>((set, get) => ({
       set({ adobeAvailable: await ipc.adobeAvailable() });
     } catch {
     }
+    const checkStudio = () =>
+      ipc
+        .studioAvailable()
+        .then((studioAvailable) => set({ studioAvailable }))
+        .catch(() => set({ studioAvailable: false }));
+    await checkStudio();
+    window.addEventListener("focus", () => void checkStudio());
+    await listen<string>("studio:reveal", async (e) => {
+      const family = e.payload;
+      const known = () => get().fonts.some((f) => f.family === family);
+      if (!known() && get().phase !== "scanning") await get().rescan();
+      if (known()) get().select(family);
+    });
 
     let watchTimer: ReturnType<typeof setTimeout> | undefined;
     await listen("fonts:changed", () => {

@@ -2781,7 +2781,8 @@ h2.detail-title.copy-name {
   place-items: center;
 }
 
-.star-btn {
+.star-btn,
+.studio-btn {
   display: grid;
   place-items: center;
   padding: 4px;
@@ -2792,6 +2793,10 @@ h2.detail-title.copy-name {
 }
 .star-btn:hover {
   color: var(--warning);
+  background: var(--e2);
+}
+.studio-btn:hover {
+  color: var(--accent);
   background: var(--e2);
 }
 .star-on {

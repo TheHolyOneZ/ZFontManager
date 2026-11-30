@@ -164,7 +164,9 @@
   "about.githubUser": "GitHub の TheHolyOneZ",
   "about.moreProjects": "他のプロジェクト",
   "about.landing": "紹介・ダウンロードページ",
+  "about.studio": "フォントエディター ZFontStudio",
   "about.source": "ZFontManager のソースコード",
+  "about.studioSource": "ZFontStudio のソースコード",
   "drop.title": "ドロップしてインストール",
   "drop.sub": "フォントファイル・フォルダ・.zip アーカイブ",
   "drop.linkTitle": "ライブラリに追加",
@@ -807,5 +809,9 @@
   "tour.palette.title": "コマンドパレットとショートカット",
   "tour.palette.body": "{mod} K でパレットが開き、操作やフォント名を入力できます。? ですべてのキーボードショートカットを表示します。",
   "palette.appearance": "テーマと色を変更",
-  "palette.sidebar": "サイドバーをカスタマイズ"
+  "palette.sidebar": "サイドバーをカスタマイズ",
+  "menu.openInStudio": "ZFontStudio で開く",
+  "toast.couldntOpenInStudio": "ZFontStudio で開けませんでした",
+  "toast.studioNotInstalled": "ZFontStudio はまだインストールされていません",
+  "toast.studioNotInstalledDetail": "ダウンロードページをブラウザーで開きました。"
 }

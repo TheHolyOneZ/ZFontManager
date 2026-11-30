@@ -168,7 +168,9 @@
   "about.githubUser": "TheHolyOneZ sur GitHub",
   "about.moreProjects": "Autres projets",
   "about.landing": "Page de présentation et téléchargement",
+  "about.studio": "ZFontStudio, l’éditeur de polices",
   "about.source": "Code source de ZFontManager",
+  "about.studioSource": "Code source de ZFontStudio",
   "drop.title": "Déposez pour installer",
   "drop.sub": "Fichiers de police, dossiers ou archives .zip",
   "drop.linkTitle": "Ajouter à la bibliothèque",
@@ -861,5 +863,9 @@
   "bulk.title_many": "Étiqueter {count} polices",
   "bulk.create_many": "Créer « {tag} » et l’ajouter à {count} polices",
   "palette.appearance": "Changer de thème et de couleurs",
-  "palette.sidebar": "Personnaliser la barre latérale"
+  "palette.sidebar": "Personnaliser la barre latérale",
+  "menu.openInStudio": "Ouvrir dans ZFontStudio",
+  "toast.couldntOpenInStudio": "Impossible d’ouvrir dans ZFontStudio",
+  "toast.studioNotInstalled": "ZFontStudio n’est pas encore installé",
+  "toast.studioNotInstalledDetail": "Sa page de téléchargement s’est ouverte dans le navigateur."
 }

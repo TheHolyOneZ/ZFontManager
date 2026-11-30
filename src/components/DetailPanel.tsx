@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { AlertTriangle, Copy, Download, ExternalLink, FolderOpen, GripVertical, ImageOff, ImagePlus, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
+import { AlertTriangle, Copy, Download, ExternalLink, FolderOpen, GripVertical, ImageOff, ImagePlus, PencilRuler, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { panelExit, spring, springSoft } from "../design/springs";
@@ -12,7 +12,7 @@ import { toast } from "../design/primitives/Toast";
 import { FormatBadge } from "./FamilyCard";
 import { InkLine } from "./InkLine";
 import { useInkPadding } from "../lib/inkFit";
-import { exportFace, exportFamily } from "../lib/menus";
+import { exportFace, exportFamily, openInStudio } from "../lib/menus";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { classifyLicense } from "../lib/license";
 import { playStar, playTag } from "../lib/sound";
@@ -755,6 +755,14 @@ export function DetailPanel() {
                 title={t("detail.copyNameHint")}
               >
                 {family.name}
+              </button>
+              <button
+                className="studio-btn"
+                aria-label={t("menu.openInStudio")}
+                title={t("menu.openInStudio")}
+                onClick={() => void openInStudio(family)}
+              >
+                <PencilRuler size={15} strokeWidth={1.5} />
               </button>
               <motion.button
                 className={`star-btn ${favorite ? "star-on" : ""}`}

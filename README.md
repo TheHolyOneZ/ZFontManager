@@ -886,26 +886,6 @@ pnpm tauri build
 The finished installer/bundle lands in `src-tauri/target/release/bundle/`.
 For a live development window instead, use `pnpm tauri dev`.
 
-<details>
-<summary>For maintainers: cutting a release</summary>
-<br>
-
-1. Bump the version in `package.json`, `src-tauri/Cargo.toml`,
-   `src-tauri/tauri.conf.json` and `src/lib/version.ts`, and add a section to
-   `CHANGELOG.md`.
-2. Push. The GitHub Actions workflow builds the installers — Windows
-   `.exe`/`.msi`, macOS Apple Silicon and Intel `.dmg`, Linux `.deb`/`.rpm`,
-   and an AppImage — and opens a draft release with them attached. Ship the
-   AppImage only if it has been tried on a real distribution; leaving it out
-   is fine.
-3. Download the assets and run `node prepare-release.mjs --from <folder>`. It
-   collects the installers into `zfontmanager/releases/`, writes
-   `SHA256SUMS.txt`, and rewrites the download page's version, links, sizes
-   and checksum table. Any installer that isn't shipping is hidden on the
-   page rather than listed. Upload `zfontmanager/`, paste the changelog
-   section into the draft, publish.
-
-</details>
 
 <details>
 <summary>For the curious: what it's made of</summary>

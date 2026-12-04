@@ -821,5 +821,18 @@
   "menu.openInStudio": "在 ZFontStudio 中打开",
   "toast.couldntOpenInStudio": "无法在 ZFontStudio 中打开",
   "toast.studioNotInstalled": "尚未安装 ZFontStudio",
-  "toast.studioNotInstalledDetail": "已在浏览器中打开其下载页面。"
+  "toast.studioNotInstalledDetail": "已在浏览器中打开其下载页面。",
+  "menu.editWith": "用 {name} 编辑",
+  "toast.couldntOpenInEditor": "无法在 {name} 中打开",
+  "toast.couldntAddEditor": "无法添加编辑器",
+  "settings.editors": "字体编辑器",
+  "settings.editorsSub": "每个都会以“用 … 编辑”出现在右键菜单中，并在其中打开字体文件",
+  "settings.editorsEmpty": "还没有编辑器。已安装的 FontForge 会被自动找到。",
+  "settings.editorName": "名称",
+  "settings.editorArgs": "参数（可选）",
+  "settings.addEditor": "添加程序…",
+  "settings.addFoundEditor": "添加 {name}",
+  "settings.removeEditor": "移除 {name}",
+  "settings.editorPickTitle": "选择字体编辑器",
+  "settings.editorsHelp": "参数留空时只传入字体文件；如需放在别处，在文件应出现的位置写 {file}。系统字体文件夹中的字体是只读的，请把修改另存为新字体。"
 }

@@ -840,5 +840,18 @@
   "menu.openInStudio": "Open in ZFontStudio",
   "toast.couldntOpenInStudio": "Couldn't open in ZFontStudio",
   "toast.studioNotInstalled": "ZFontStudio isn't installed yet",
-  "toast.studioNotInstalledDetail": "Its download page is now open in your browser."
+  "toast.studioNotInstalledDetail": "Its download page is now open in your browser.",
+  "menu.editWith": "Edit with {name}",
+  "toast.couldntOpenInEditor": "Couldn't open in {name}",
+  "toast.couldntAddEditor": "Couldn't add the editor",
+  "settings.editors": "Font editors",
+  "settings.editorsSub": "Each one appears in the right-click menu as “Edit with …” and opens the font file there",
+  "settings.editorsEmpty": "No editors yet. FontForge is found automatically when it's installed.",
+  "settings.editorName": "Name",
+  "settings.editorArgs": "Arguments (optional)",
+  "settings.addEditor": "Add program…",
+  "settings.addFoundEditor": "Add {name}",
+  "settings.removeEditor": "Remove {name}",
+  "settings.editorPickTitle": "Choose a font editor",
+  "settings.editorsHelp": "Leave the arguments empty to pass only the font file, or write {file} where the file should go. Fonts in the system font folders are read-only, so save your changes as a new font."
 }

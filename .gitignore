@@ -13,3 +13,7 @@ Thumbs.db
 /.gitignore
 /Issues/
 
+/image.png
+/Info.md
+/release.txt
+/strip-comments.mjs

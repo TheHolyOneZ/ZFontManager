@@ -83,6 +83,18 @@ export interface InstallProgress {
 
 export type AdobeApp = "photoshop" | "illustrator";
 
+export interface Editor {
+  id: string;
+  name: string;
+  program: string;
+  args: string;
+}
+
+export interface EditorsInfo {
+  editors: Editor[];
+  suggested: Editor | null;
+}
+
 export interface AppSettings {
   extraDirs: string[];
   watchEnabled: boolean;
@@ -254,6 +266,13 @@ export const ipc = {
   adobeAvailable: () => invoke<boolean>("adobe_available"),
   studioAvailable: () => invoke<boolean>("studio_available"),
   openInStudio: (paths: string[]) => invoke<void>("studio_open", { paths }),
+  editorsGet: () => invoke<EditorsInfo>("editors_get"),
+  editorAdd: (title: string) => invoke<Editor[] | null>("editor_add", { title }),
+  editorAddDetected: () => invoke<Editor[]>("editor_add_detected"),
+  editorUpdate: (id: string, name: string, args: string) =>
+    invoke<Editor[]>("editor_update", { id, name, args }),
+  editorRemove: (id: string) => invoke<Editor[]>("editor_remove", { id }),
+  editorOpen: (id: string, path: string) => invoke<void>("editor_open", { id, path }),
   applyFontInApp: (app: AdobeApp, postscriptName: string, label: string) =>
     invoke<string>("apply_font_in_app", { app, postscriptName, label }),
   affinityLink: () => invoke<AffinityConnection | null>("affinity_link"),

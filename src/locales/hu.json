@@ -840,5 +840,18 @@
   "menu.openInStudio": "Megnyitás a ZFontStudióban",
   "toast.couldntOpenInStudio": "Nem sikerült megnyitni a ZFontStudióban",
   "toast.studioNotInstalled": "A ZFontStudio még nincs telepítve",
-  "toast.studioNotInstalledDetail": "A letöltőoldala megnyílt a böngészőben."
+  "toast.studioNotInstalledDetail": "A letöltőoldala megnyílt a böngészőben.",
+  "menu.editWith": "Szerkesztés ezzel: {name}",
+  "toast.couldntOpenInEditor": "Nem sikerült megnyitni ezzel: {name}",
+  "toast.couldntAddEditor": "Nem sikerült hozzáadni a szerkesztőt",
+  "settings.editors": "Betűtípus-szerkesztők",
+  "settings.editorsSub": "Mindegyik megjelenik a jobb gombos menüben „Szerkesztés ezzel: …” néven, és abban nyitja meg a betűtípusfájlt",
+  "settings.editorsEmpty": "Még nincs szerkesztő. A FontForge-ot magától megtalálja, ha telepítve van.",
+  "settings.editorName": "Név",
+  "settings.editorArgs": "Argumentumok (nem kötelező)",
+  "settings.addEditor": "Program hozzáadása…",
+  "settings.addFoundEditor": "{name} hozzáadása",
+  "settings.removeEditor": "Eltávolítás: {name}",
+  "settings.editorPickTitle": "Betűtípus-szerkesztő kiválasztása",
+  "settings.editorsHelp": "Hagyd üresen az argumentumokat, ha csak a betűtípusfájlt kell átadni, vagy írd a {file} jelölőt oda, ahová a fájlnak kerülnie kell. A rendszer betűtípusmappáiban lévő betűtípusok csak olvashatók, ezért a módosításokat új betűtípusként mentsd el."
 }

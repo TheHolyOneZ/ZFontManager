@@ -33,6 +33,7 @@ import { APP_LICENSE, APP_VERSION } from "../lib/version";
 import { Group, Row, Segmented, SettingsQuery } from "./settings/kit";
 import { AppearancePage } from "./settings/AppearancePage";
 import { SidebarPage } from "./settings/SidebarPage";
+import { EditorsGroup } from "./settings/EditorsGroup";
 
 const IS_LINUX = navigator.platform.toUpperCase().includes("LINUX");
 
@@ -312,6 +313,8 @@ function ConnectionsPage() {
           <p className="set-mono">{t("settings.onlineHosts")}</p>
         </Row>
       </Group>
+
+      <EditorsGroup />
 
       {!IS_LINUX && (
         <Group title={t("settings.affinity")}>

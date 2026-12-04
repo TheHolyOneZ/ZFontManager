@@ -894,5 +894,18 @@
   "menu.openInStudio": "Открыть в ZFontStudio",
   "toast.couldntOpenInStudio": "Не удалось открыть в ZFontStudio",
   "toast.studioNotInstalled": "ZFontStudio ещё не установлен",
-  "toast.studioNotInstalledDetail": "Страница загрузки открыта в браузере."
+  "toast.studioNotInstalledDetail": "Страница загрузки открыта в браузере.",
+  "menu.editWith": "Редактировать в {name}",
+  "toast.couldntOpenInEditor": "Не удалось открыть в {name}",
+  "toast.couldntAddEditor": "Не удалось добавить редактор",
+  "settings.editors": "Редакторы шрифтов",
+  "settings.editorsSub": "Каждый появляется в контекстном меню как «Редактировать в …» и открывает там файл шрифта",
+  "settings.editorsEmpty": "Редакторов пока нет. FontForge находится автоматически, если он установлен.",
+  "settings.editorName": "Название",
+  "settings.editorArgs": "Аргументы (необязательно)",
+  "settings.addEditor": "Добавить программу…",
+  "settings.addFoundEditor": "Добавить {name}",
+  "settings.removeEditor": "Убрать {name}",
+  "settings.editorPickTitle": "Выберите редактор шрифтов",
+  "settings.editorsHelp": "Оставьте аргументы пустыми, чтобы передать только файл шрифта, или напишите {file} там, где должен стоять файл. Шрифты в системных папках шрифтов доступны только для чтения, поэтому сохраняйте изменения как новый шрифт."
 }

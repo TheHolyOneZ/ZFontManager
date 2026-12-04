@@ -5,6 +5,7 @@ mod aliases;
 mod affinity;
 mod covers;
 mod diag;
+mod editors;
 mod export;
 mod font_types;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -954,6 +955,133 @@ async fn apply_font_in_app(
         .map_err(|e| e.to_string())?
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EditorsInfo {
+    editors: Vec<editors::Editor>,
+    suggested: Option<editors::Editor>,
+}
+
+async fn detect_fontforge() -> Result<Option<editors::Editor>, String> {
+    tauri::async_runtime::spawn_blocking(editors::detect_fontforge)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+fn save_editors(
+    store: &State<'_, Store>,
+    list: Vec<editors::Editor>,
+) -> Result<Vec<editors::Editor>, String> {
+    let mut state = store.0.lock().map_err(|e| e.to_string())?;
+    state.editors = Some(list.clone());
+    store::save(&state)?;
+    Ok(list)
+}
+
+fn current_editors(store: &State<'_, Store>) -> Result<Vec<editors::Editor>, String> {
+    let state = store.0.lock().map_err(|e| e.to_string())?;
+    Ok(state.editors.clone().unwrap_or_default())
+}
+
+#[tauri::command]
+async fn editors_get(store: State<'_, Store>) -> Result<EditorsInfo, String> {
+    let detected = detect_fontforge().await?;
+    let mut state = store.0.lock().map_err(|e| e.to_string())?;
+    if state.editors.is_none() {
+        if let Some(found) = &detected {
+            state.editors = Some(vec![found.clone()]);
+            store::save(&state)?;
+        }
+    }
+    let editors = state.editors.clone().unwrap_or_default();
+    let suggested = detected.filter(|found| !editors::knows(&editors, found));
+    Ok(EditorsInfo { editors, suggested })
+}
+
+#[tauri::command]
+async fn editor_add(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    store: State<'_, Store>,
+    title: String,
+) -> Result<Option<Vec<editors::Editor>>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let dialog = app.dialog().file().set_title(title).set_parent(&window);
+    #[cfg(target_os = "windows")]
+    let dialog = dialog.add_filter("Programs", &["exe", "bat", "cmd", "com"]);
+    let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_file())
+        .await
+        .map_err(|e| e.to_string())?;
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let path = picked.into_path().map_err(|e| e.to_string())?;
+    editors::check_program(&path)?;
+    let mut list = current_editors(&store)?;
+    let program = path.to_string_lossy().into_owned();
+    if !list.iter().any(|e| e.program == program) {
+        list.push(editors::Editor {
+            id: editors::next_id(&list),
+            name: editors::display_name(&path),
+            program,
+            args: String::new(),
+        });
+    }
+    save_editors(&store, list).map(Some)
+}
+
+#[tauri::command]
+async fn editor_add_detected(store: State<'_, Store>) -> Result<Vec<editors::Editor>, String> {
+    let found = detect_fontforge()
+        .await?
+        .ok_or_else(|| "FontForge was not found".to_string())?;
+    let mut list = current_editors(&store)?;
+    if !editors::knows(&list, &found) {
+        list.insert(0, found);
+    }
+    save_editors(&store, list)
+}
+
+#[tauri::command]
+fn editor_update(
+    store: State<'_, Store>,
+    id: String,
+    name: String,
+    args: String,
+) -> Result<Vec<editors::Editor>, String> {
+    let mut list = current_editors(&store)?;
+    let editor = list
+        .iter_mut()
+        .find(|e| e.id == id)
+        .ok_or_else(|| "unknown editor".to_string())?;
+    if !name.trim().is_empty() {
+        editor.name = name.trim().to_string();
+    }
+    editor.args = args.trim().to_string();
+    save_editors(&store, list)
+}
+
+#[tauri::command]
+fn editor_remove(store: State<'_, Store>, id: String) -> Result<Vec<editors::Editor>, String> {
+    let mut list = current_editors(&store)?;
+    list.retain(|e| e.id != id);
+    save_editors(&store, list)
+}
+
+#[tauri::command]
+async fn editor_open(store: State<'_, Store>, id: String, path: String) -> Result<(), String> {
+    let editor = current_editors(&store)?
+        .into_iter()
+        .find(|e| e.id == id)
+        .ok_or_else(|| "unknown editor".to_string())?;
+    if !std::path::Path::new(&path).is_file() {
+        return Err(format!("{path} was not found"));
+    }
+    tauri::async_runtime::spawn_blocking(move || editors::open(&editor, &path))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 #[cfg(target_os = "macos")]
 fn install_macos_zoom_monitor(handle: tauri::AppHandle) {
     use block2::RcBlock;
@@ -1204,7 +1332,13 @@ pub fn run() {
             adobe_available,
             apply_font_in_app,
             studio_available,
-            studio_open
+            studio_open,
+            editors_get,
+            editor_add,
+            editor_add_detected,
+            editor_update,
+            editor_remove,
+            editor_open
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

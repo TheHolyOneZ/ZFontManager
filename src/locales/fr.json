@@ -867,5 +867,18 @@
   "menu.openInStudio": "Ouvrir dans ZFontStudio",
   "toast.couldntOpenInStudio": "Impossible d’ouvrir dans ZFontStudio",
   "toast.studioNotInstalled": "ZFontStudio n’est pas encore installé",
-  "toast.studioNotInstalledDetail": "Sa page de téléchargement s’est ouverte dans le navigateur."
+  "toast.studioNotInstalledDetail": "Sa page de téléchargement s’est ouverte dans le navigateur.",
+  "menu.editWith": "Modifier avec {name}",
+  "toast.couldntOpenInEditor": "Impossible d’ouvrir dans {name}",
+  "toast.couldntAddEditor": "Impossible d’ajouter l’éditeur",
+  "settings.editors": "Éditeurs de polices",
+  "settings.editorsSub": "Chacun apparaît dans le menu contextuel sous « Modifier avec … » et y ouvre le fichier de la police",
+  "settings.editorsEmpty": "Aucun éditeur pour l’instant. FontForge est détecté automatiquement s’il est installé.",
+  "settings.editorName": "Nom",
+  "settings.editorArgs": "Arguments (facultatif)",
+  "settings.addEditor": "Ajouter un programme…",
+  "settings.addFoundEditor": "Ajouter {name}",
+  "settings.removeEditor": "Retirer {name}",
+  "settings.editorPickTitle": "Choisir un éditeur de polices",
+  "settings.editorsHelp": "Laissez les arguments vides pour ne transmettre que le fichier de la police, ou écrivez {file} là où le fichier doit aller. Les polices des dossiers système sont en lecture seule, enregistrez donc vos modifications comme une nouvelle police."
 }

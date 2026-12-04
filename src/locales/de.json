@@ -840,5 +840,18 @@
   "menu.openInStudio": "In ZFontStudio öffnen",
   "toast.couldntOpenInStudio": "Konnte nicht in ZFontStudio geöffnet werden",
   "toast.studioNotInstalled": "ZFontStudio ist noch nicht installiert",
-  "toast.studioNotInstalledDetail": "Die Downloadseite wurde im Browser geöffnet."
+  "toast.studioNotInstalledDetail": "Die Downloadseite wurde im Browser geöffnet.",
+  "menu.editWith": "Bearbeiten mit {name}",
+  "toast.couldntOpenInEditor": "Konnte nicht in {name} geöffnet werden",
+  "toast.couldntAddEditor": "Editor konnte nicht hinzugefügt werden",
+  "settings.editors": "Schrift-Editoren",
+  "settings.editorsSub": "Jeder erscheint im Rechtsklickmenü als „Bearbeiten mit …“ und öffnet dort die Schriftdatei",
+  "settings.editorsEmpty": "Noch keine Editoren. FontForge wird automatisch gefunden, wenn es installiert ist.",
+  "settings.editorName": "Name",
+  "settings.editorArgs": "Argumente (optional)",
+  "settings.addEditor": "Programm hinzufügen…",
+  "settings.addFoundEditor": "{name} hinzufügen",
+  "settings.removeEditor": "{name} entfernen",
+  "settings.editorPickTitle": "Schrift-Editor auswählen",
+  "settings.editorsHelp": "Lass die Argumente leer, um nur die Schriftdatei zu übergeben, oder schreib {file} dorthin, wo die Datei stehen soll. Schriften in den System-Schriftordnern sind schreibgeschützt, speichere deine Änderungen also als neue Schrift."
 }

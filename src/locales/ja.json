@@ -813,5 +813,18 @@
   "menu.openInStudio": "ZFontStudio で開く",
   "toast.couldntOpenInStudio": "ZFontStudio で開けませんでした",
   "toast.studioNotInstalled": "ZFontStudio はまだインストールされていません",
-  "toast.studioNotInstalledDetail": "ダウンロードページをブラウザーで開きました。"
+  "toast.studioNotInstalledDetail": "ダウンロードページをブラウザーで開きました。",
+  "menu.editWith": "{name} で編集",
+  "toast.couldntOpenInEditor": "{name} で開けませんでした",
+  "toast.couldntAddEditor": "エディタを追加できませんでした",
+  "settings.editors": "フォントエディタ",
+  "settings.editorsSub": "それぞれ右クリックメニューに「… で編集」として表示され、そのアプリでフォントファイルを開きます",
+  "settings.editorsEmpty": "エディタはまだありません。FontForge がインストールされていれば自動で見つかります。",
+  "settings.editorName": "名前",
+  "settings.editorArgs": "引数（任意）",
+  "settings.addEditor": "プログラムを追加…",
+  "settings.addFoundEditor": "{name} を追加",
+  "settings.removeEditor": "{name} を外す",
+  "settings.editorPickTitle": "フォントエディタを選択",
+  "settings.editorsHelp": "引数を空にするとフォントファイルだけを渡します。別の位置に置くには、ファイルを入れたい場所に {file} と書いてください。システムのフォントフォルダにあるフォントは読み取り専用なので、変更は新しいフォントとして保存してください。"
 }

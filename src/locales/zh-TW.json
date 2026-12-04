@@ -813,5 +813,18 @@
   "menu.openInStudio": "在 ZFontStudio 中開啟",
   "toast.couldntOpenInStudio": "無法在 ZFontStudio 中開啟",
   "toast.studioNotInstalled": "尚未安裝 ZFontStudio",
-  "toast.studioNotInstalledDetail": "已在瀏覽器中開啟其下載頁面。"
+  "toast.studioNotInstalledDetail": "已在瀏覽器中開啟其下載頁面。",
+  "menu.editWith": "用 {name} 編輯",
+  "toast.couldntOpenInEditor": "無法在 {name} 中開啟",
+  "toast.couldntAddEditor": "無法新增編輯器",
+  "settings.editors": "字型編輯器",
+  "settings.editorsSub": "每個都會以「用 … 編輯」出現在右鍵選單中，並在其中開啟字型檔案",
+  "settings.editorsEmpty": "還沒有編輯器。已安裝的 FontForge 會被自動找到。",
+  "settings.editorName": "名稱",
+  "settings.editorArgs": "參數（選填）",
+  "settings.addEditor": "新增程式…",
+  "settings.addFoundEditor": "新增 {name}",
+  "settings.removeEditor": "移除 {name}",
+  "settings.editorPickTitle": "選擇字型編輯器",
+  "settings.editorsHelp": "參數留空時只傳入字型檔案；如需放在別處，在檔案應出現的位置寫 {file}。系統字型資料夾中的字型是唯讀的，請把修改另存為新字型。"
 }

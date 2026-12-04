@@ -12,7 +12,7 @@ from one clean, fast, native app. Your fonts never leave your machine.
 <br>
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-7c3aed?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.20.0-5b21b6?style=flat-square)](https://zsync.eu/zfontmanager/)
+[![Version](https://img.shields.io/badge/Version-0.21.0-5b21b6?style=flat-square)](https://zsync.eu/zfontmanager/)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20·%20Windows%20·%20macOS-2d2a4a?style=flat-square)](#-platform-notes)
 [![Languages](https://img.shields.io/badge/Languages-9-4f46e5?style=flat-square)](#-translations)
 [![Built with Tauri](https://img.shields.io/badge/Built%20with-Tauri%20v2-24C8DB?style=flat-square)](https://tauri.app)
@@ -47,6 +47,7 @@ from one clean, fast, native app. Your fonts never leave your machine.
   - [Apply a font in Photoshop or Illustrator](#apply-a-font-in-photoshop-or-illustrator)
   - [Auto-activate for Affinity by Canva](#auto-activate-for-affinity-by-canva)
   - [Edit and test fonts with ZFontStudio](#edit-and-test-fonts-with-zfontstudio)
+  - [Open a font in FontForge or another editor](#open-a-font-in-fontforge-or-another-editor)
   - [Browse and download free fonts](#browse-and-download-free-fonts)
   - [Installing fonts](#installing-fonts)
   - [Activate a whole library at once](#activate-a-whole-library-at-once)
@@ -94,7 +95,7 @@ ZFontManager is the answer to both:
   Everything happens on your machine.
 
 > [!NOTE]
-> ZFontManager is currently at **version 0.20.0** — see the
+> ZFontManager is currently at **version 0.21.0** — see the
 > [changelog](CHANGELOG.md) for what's new. It's already very usable
 > day-to-day, but expect the occasional rough edge — and please
 > [report anything odd](https://github.com/TheHolyOneZ/ZFontManager/issues)!
@@ -259,6 +260,27 @@ ZFontManager"** brings this window forward with that family selected.
 The two apps talk over a private connection on your computer, protected by a
 random key that only they can read. Nothing goes over the network; see
 [Privacy](#-privacy).
+
+### Open a font in FontForge or another editor
+
+Right-click a family → **"Edit with FontForge"** to open its upright regular
+style in [FontForge](https://fontforge.org/). ZFontManager finds FontForge by
+itself when it is installed: the normal installer on Windows, FontForge.app on
+macOS, and the `fontforge` command or the Flatpak on Linux.
+
+Any other editor works the same way. Under **Settings → Online and apps → Font
+editors**, click **"Add program…"** and pick it (an `.exe` on Windows, an app
+on macOS, a program file on Linux). Each editor gets its own **"Edit with …"**
+entry in the right-click menu, and you can rename it in the same place.
+ZFontManager starts the program with the font file. If the program needs more
+than that, type its options under *Arguments* and put `{file}` where the file
+should go, for example `-nosplash {file}`.
+
+Fonts in the system font folders are read-only, so save your changes as a new
+font (in FontForge: *File → Generate Fonts…*) and add that file to your
+library. ZFontManager only starts the editor and doesn't talk to it
+afterwards. For an editor that works together with ZFontManager, see
+ZFontStudio above.
 
 ### Browse and download free fonts
 

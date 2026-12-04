@@ -5,6 +5,7 @@ import {
   Copy,
   Plus,
   Download,
+  FilePen,
   FileText,
   FolderOpen,
   FolderPlus,
@@ -293,6 +294,13 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
       icon: <PencilRuler size={14} strokeWidth={1.5} />,
       action: () => void openInStudio(family),
     },
+    ...s.editors.map(
+      (editor): MenuItem => ({
+        label: t("menu.editWith", { name: editor.name }),
+        icon: <FilePen size={14} strokeWidth={1.5} />,
+        action: () => void useFontStore.getState().openInEditor(editor, family),
+      }),
+    ),
     ...(s.adobeAvailable
       ? [
           { kind: "separator" } satisfies MenuItem,

@@ -7,6 +7,7 @@ import {
   type AffinityConnection,
   type AppSettings,
   type Classification,
+  type Editor,
   type FontFace,
   type FontFormat,
   type InstallMode,
@@ -21,6 +22,7 @@ import {
 import { matchAffinityFonts, type AffinityEvent } from "../lib/affinity";
 import { familyActivation, isWebFormat, pathsToToggle, sortFormats, styleGroups } from "../lib/familyState";
 import { folderGroups, inFolder } from "../lib/folders";
+import { editorPath } from "../lib/studio";
 import { toast } from "../design/primitives/Toast";
 import { setQuickMotion } from "../design/springs";
 import { setSoundLevel, type SoundLevel } from "../lib/sound";
@@ -145,6 +147,8 @@ interface FontStore {
 
   adobeAvailable: boolean;
   studioAvailable: boolean;
+  editors: Editor[];
+  editorSuggestion: Editor | null;
   motionPref: MotionPref;
   transparencyPref: TransparencyPref;
   closeToTray: boolean;
@@ -241,6 +245,12 @@ interface FontStore {
   setPaletteOpen: (open: boolean) => void;
   updateSettings: (settings: AppSettings) => Promise<void>;
   refreshAffinityConnection: () => Promise<void>;
+  loadEditors: () => Promise<void>;
+  addEditor: () => Promise<void>;
+  addSuggestedEditor: () => Promise<void>;
+  updateEditor: (id: string, name: string, args: string) => Promise<void>;
+  removeEditor: (id: string) => Promise<void>;
+  openInEditor: (editor: Editor, family: Family) => Promise<void>;
   pollAffinityLink: () => Promise<void>;
   loadOnlineCatalogue: (force: boolean) => Promise<void>;
   setOnlineQuery: (q: string) => void;
@@ -413,6 +423,8 @@ export const useFontStore = create<FontStore>((set, get) => ({
   nerdPreviewPath: null,
   adobeAvailable: false,
   studioAvailable: false,
+  editors: [],
+  editorSuggestion: null,
   motionPref: "system",
   soundPref: "off",
   themePref: "dark",
@@ -532,6 +544,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
       set({ adobeAvailable: await ipc.adobeAvailable() });
     } catch {
     }
+    await get().loadEditors();
     const checkStudio = () =>
       ipc
         .studioAvailable()
@@ -1386,6 +1399,59 @@ export const useFontStore = create<FontStore>((set, get) => ({
     set(page ? { settingsOpen, settingsPage: page } : { settingsOpen }),
   setHelpOpen: (helpOpen) => set({ helpOpen }),
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
+
+  loadEditors: async () => {
+    try {
+      const info = await ipc.editorsGet();
+      set({ editors: info.editors, editorSuggestion: info.suggested });
+    } catch {
+    }
+  },
+
+  addEditor: async () => {
+    try {
+      const editors = await ipc.editorAdd(t("settings.editorPickTitle"));
+      if (editors) set({ editors });
+    } catch (e) {
+      toast.error(t("toast.couldntAddEditor"), String(e));
+    }
+    await get().loadEditors();
+  },
+
+  addSuggestedEditor: async () => {
+    try {
+      set({ editors: await ipc.editorAddDetected(), editorSuggestion: null });
+    } catch (e) {
+      toast.error(t("toast.couldntAddEditor"), String(e));
+    }
+  },
+
+  updateEditor: async (id, name, args) => {
+    try {
+      set({ editors: await ipc.editorUpdate(id, name, args) });
+    } catch (e) {
+      toast.error(t("toast.couldntSaveSettings"), String(e));
+    }
+  },
+
+  removeEditor: async (id) => {
+    try {
+      set({ editors: await ipc.editorRemove(id) });
+    } catch (e) {
+      toast.error(t("toast.couldntSaveSettings"), String(e));
+    }
+    await get().loadEditors();
+  },
+
+  openInEditor: async (editor, family) => {
+    const path = editorPath(family.faces);
+    if (!path) return;
+    try {
+      await ipc.editorOpen(editor.id, path);
+    } catch (e) {
+      toast.error(t("toast.couldntOpenInEditor", { name: editor.name }), String(e));
+    }
+  },
 
   updateSettings: async (settings) => {
     const prev = get().settings;

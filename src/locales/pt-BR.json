@@ -867,5 +867,18 @@
   "menu.openInStudio": "Abrir no ZFontStudio",
   "toast.couldntOpenInStudio": "Não foi possível abrir no ZFontStudio",
   "toast.studioNotInstalled": "O ZFontStudio ainda não está instalado",
-  "toast.studioNotInstalledDetail": "A página de download foi aberta no navegador."
+  "toast.studioNotInstalledDetail": "A página de download foi aberta no navegador.",
+  "menu.editWith": "Editar com {name}",
+  "toast.couldntOpenInEditor": "Não foi possível abrir no {name}",
+  "toast.couldntAddEditor": "Não foi possível adicionar o editor",
+  "settings.editors": "Editores de fontes",
+  "settings.editorsSub": "Cada um aparece no menu de clique direito como “Editar com …” e abre nele o arquivo da fonte",
+  "settings.editorsEmpty": "Nenhum editor ainda. O FontForge é encontrado sozinho quando está instalado.",
+  "settings.editorName": "Nome",
+  "settings.editorArgs": "Argumentos (opcional)",
+  "settings.addEditor": "Adicionar programa…",
+  "settings.addFoundEditor": "Adicionar {name}",
+  "settings.removeEditor": "Remover {name}",
+  "settings.editorPickTitle": "Escolha um editor de fontes",
+  "settings.editorsHelp": "Deixe os argumentos vazios para passar só o arquivo da fonte, ou escreva {file} onde o arquivo deve entrar. As fontes nas pastas de fontes do sistema são somente leitura, então salve suas alterações como uma fonte nova."
 }

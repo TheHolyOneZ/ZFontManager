@@ -4,6 +4,19 @@ All notable changes to ZFontManager are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.21.0] — 2026-12-04
+
+### Added
+
+- **Edit with FontForge, or with any font editor you like.** Right-click a
+  family and choose Edit with FontForge to open its upright regular style
+  there. ZFontManager finds FontForge by itself when it is installed: the
+  normal installer on Windows, FontForge.app on macOS, and the `fontforge`
+  command or the Flatpak on Linux. Other editors can be added under Settings →
+  Online and apps → Font editors with Add program…, and each one gets its own
+  Edit with entry in the menu. You can rename them and give them extra
+  arguments, with `{file}` where the font file should go. (#58)
+
 ## [0.20.0] — 2026-11-30
 
 ### Added

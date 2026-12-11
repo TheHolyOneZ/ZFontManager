@@ -1,5 +1,6 @@
 use crate::font_types::{FontFace, FontSource, TrashEntry};
 use crate::parser;
+use crate::variable_cover;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
@@ -25,6 +26,9 @@ pub struct InstallResult {
     pub duplicates: Vec<String>,
     pub folders: Vec<FolderCollection>,
     pub families: Vec<String>,
+    pub skipped_static: Vec<String>,
+    #[serde(skip)]
+    pub linked: Vec<String>,
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -86,6 +90,14 @@ impl InstallMode {
             _ => Err(format!("unknown install mode: {s}")),
         }
     }
+
+    pub fn for_file(self, src: &Path, temp_dirs: &[PathBuf]) -> Self {
+        if temp_dirs.iter().any(|d| src.starts_with(d)) {
+            Self::Move
+        } else {
+            self
+        }
+    }
 }
 pub fn dup_key(face: &FontFace) -> String {
     face.postscript_name
@@ -99,6 +111,15 @@ fn move_file(from: &Path, to: &Path) -> Result<(), String> {
     }
     fs::copy(from, to).map_err(|e| e.to_string())?;
     recycle(from)
+}
+
+fn take_temp_file(from: &Path, to: &Path) -> Result<(), String> {
+    if fs::rename(from, to).is_ok() {
+        return Ok(());
+    }
+    fs::copy(from, to).map_err(|e| e.to_string())?;
+    let _ = fs::remove_file(from);
+    Ok(())
 }
 
 fn recycle(path: &Path) -> Result<(), String> {
@@ -160,8 +181,10 @@ pub fn install(
     existing: &HashSet<String>,
     mode: InstallMode,
     library: &Path,
+    keep_static: bool,
 ) -> InstallResult {
     let staging = crate::store::app_data_dir().join("staging");
+    let temp_dirs = [staging.clone(), crate::online::staging_dir()];
     let mut result = InstallResult::default();
     let mut known: HashSet<String> = existing.clone();
 
@@ -182,9 +205,18 @@ pub fn install(
         }
     }
 
-    let total = files.len();
-    for (i, src) in files.into_iter().enumerate() {
-        let src_faces = parser::parse_font_file(&src, FontSource::Managed);
+    let parsed: Vec<(PathBuf, Vec<FontFace>)> = files
+        .into_iter()
+        .map(|p| {
+            let faces = parser::parse_font_file(&p, FontSource::Managed);
+            (p, faces)
+        })
+        .collect();
+    let (parsed, skipped) = variable_cover::leave_out_statics(parsed, keep_static);
+    result.skipped_static = skipped;
+
+    let total = parsed.len();
+    for (i, (src, src_faces)) in parsed.into_iter().enumerate() {
         let src_keys: Vec<String> = src_faces.iter().map(dup_key).collect();
         let families: Vec<String> = src_faces.iter().map(|f| f.family.clone()).collect();
         if !src_keys.is_empty() && src_keys.iter().all(|k| known.contains(k)) {
@@ -209,7 +241,8 @@ pub fn install(
             );
             continue;
         }
-        match mode {
+        let temp = temp_dirs.iter().any(|d| src.starts_with(d));
+        match mode.for_file(&src, &temp_dirs) {
             InstallMode::Link => {
                 if src_faces.is_empty() {
                     let name = src
@@ -248,6 +281,7 @@ pub fn install(
                 for face in &mut faces {
                     face.active = false;
                     known.insert(dup_key(face));
+                    result.linked.push(face.path.clone());
                 }
                 origins.extend(families.iter().map(|f| (src.clone(), f.clone())));
                 result.installed.extend(faces);
@@ -255,7 +289,13 @@ pub fn install(
             InstallMode::Move => {
                 let file_name = src.file_name().map(|f| f.to_owned()).unwrap_or_default();
                 let dest = unique_dest(library, &file_name);
-                let moved = move_file(&src, &dest).map_err(|e| e.to_string());
+                let moved = fs::create_dir_all(library).map_err(|e| e.to_string()).and_then(|()| {
+                    if temp {
+                        take_temp_file(&src, &dest)
+                    } else {
+                        move_file(&src, &dest)
+                    }
+                });
                 let (ok, error) = match &moved {
                     Ok(()) => (true, None),
                     Err(e) => (false, Some(e.clone())),
@@ -512,6 +552,38 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn files_the_app_unpacked_always_go_into_the_library() {
+        let data = Path::new("/home/u/.local/share/ZFontManager");
+        let temp = [data.join("staging"), data.join("online/staging")];
+        let zipped = data.join("staging/Lora-VariableFont_wght.ttf");
+        let downloaded = data.join("online/staging/lora/Lora[wght].ttf");
+        let outside = Path::new("/home/u/Downloads/Lora.ttf");
+        assert_eq!(InstallMode::Link.for_file(&zipped, &temp), InstallMode::Move);
+        assert_eq!(InstallMode::Link.for_file(&downloaded, &temp), InstallMode::Move);
+        assert_eq!(InstallMode::Link.for_file(outside, &temp), InstallMode::Link);
+        assert_eq!(InstallMode::Move.for_file(outside, &temp), InstallMode::Move);
+        assert_eq!(InstallMode::Link.for_file(&data.join("fonts/a.ttf"), &temp), InstallMode::Link);
+        assert_eq!(InstallMode::Link.for_file(&data.join("stagingX/a.ttf"), &temp), InstallMode::Link);
+    }
+
+    #[test]
+    fn temp_files_are_moved_without_the_trash() {
+        let tmp = std::env::temp_dir().join(format!("zfm-take-{}", std::process::id()));
+        let from_dir = tmp.join("staging");
+        let to_dir = tmp.join("library");
+        fs::create_dir_all(&from_dir).unwrap();
+        fs::create_dir_all(&to_dir).unwrap();
+        let from = from_dir.join("a.ttf");
+        fs::write(&from, b"font bytes").unwrap();
+        let to = to_dir.join("a.ttf");
+        take_temp_file(&from, &to).unwrap();
+        assert!(!from.exists());
+        assert_eq!(fs::read(&to).unwrap(), b"font bytes");
+        assert!(take_temp_file(&from, &to_dir.join("b.ttf")).is_err());
+        let _ = fs::remove_dir_all(&tmp);
+    }
 
     #[test]
     fn uninstall_restore_roundtrip() {

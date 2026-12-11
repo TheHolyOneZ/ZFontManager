@@ -4,6 +4,30 @@ All notable changes to ZFontManager are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.21.1] — 2026-12-11
+
+### Changed
+
+- **Google Fonts ZIPs install the variable font only.** A ZIP from Google
+  Fonts holds the variable font and also the same family as one file per style
+  in a `static` folder. ZFontManager now installs only the variable font and
+  leaves out the static styles it already covers, so your apps don't list
+  every style twice. A note tells you how many were left out, and styles the
+  variable font can't draw are still installed. Some apps only use the default
+  style of a variable font, Blender 5.3 for example. If you need other weights
+  there, turn off Settings → Library → Variable font only to get the static
+  styles too. (#59)
+
+### Fixed
+
+- **Fonts from a ZIP stay installed when you drop them on Add to library.**
+  They were unpacked into a temporary folder that was cleared right after, so
+  the library pointed at files that were gone and the family disappeared at
+  the next start. Fonts from a ZIP now always go into your library folder.
+- With a library folder on another drive, the temporary copies from ZIPs and
+  from the online browser were moved to the system trash after installing.
+  They are deleted now instead.
+
 ## [0.21.0] — 2026-12-04
 
 ### Added

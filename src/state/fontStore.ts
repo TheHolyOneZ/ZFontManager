@@ -398,7 +398,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   settingsPage: "general",
   helpOpen: false,
   paletteOpen: false,
-  settings: { extraDirs: [], watchEnabled: false, autoActivateImports: false, libraryDir: null, libraryDirEnabled: false, affinityEnabled: false, affinityDeactivateOnQuit: true, onlineFontsEnabled: false },
+  settings: { extraDirs: [], watchEnabled: false, autoActivateImports: false, libraryDir: null, libraryDirEnabled: false, affinityEnabled: false, affinityDeactivateOnQuit: true, onlineFontsEnabled: false, keepStaticStyles: false },
   affinityConnection: null,
   onlineFamilies: null,
   onlineFetchedAt: null,
@@ -786,6 +786,9 @@ export const useFontStore = create<FontStore>((set, get) => ({
         f.postscriptName ?? `${f.family} ${f.style}`;
       const existing = get().fonts.map(dupKeyOf);
       const result = await ipc.installFonts(paths, existing, mode);
+      if (result.skippedStatic.length > 0) {
+        toast.info(t("toast.staticSkipped", { count: result.skippedStatic.length }), t("toast.staticSkippedSub"));
+      }
       if (quiet) {
         if (result.installed.length > 0) {
           set({

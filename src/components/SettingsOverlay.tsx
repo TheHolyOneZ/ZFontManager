@@ -177,6 +177,13 @@ function LibraryPage() {
             label={t("settings.autoActivate")}
           />
         </Row>
+        <Row label={t("settings.variableOnly")} sub={t("settings.variableOnlySub")} keywords="variable static google zip import install">
+          <PillToggle
+            on={!settings.keepStaticStyles}
+            onChange={(on) => void updateSettings({ ...settings, keepStaticStyles: !on })}
+            label={t("settings.variableOnly")}
+          />
+        </Row>
       </Group>
 
       <Group title={t("settings.watchedFolders")}>

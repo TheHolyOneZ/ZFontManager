@@ -66,6 +66,7 @@ export interface InstallResult {
   duplicates: string[];
   folders: { name: string; families: string[] }[];
   families: string[];
+  skippedStatic: string[];
 }
 
 export interface ScanProgress {
@@ -104,6 +105,7 @@ export interface AppSettings {
   affinityEnabled: boolean;
   affinityDeactivateOnQuit: boolean;
   onlineFontsEnabled: boolean;
+  keepStaticStyles: boolean;
 }
 
 export interface OnlineFamily {

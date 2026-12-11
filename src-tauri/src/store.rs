@@ -45,6 +45,8 @@ pub struct AppState {
     pub covers: HashMap<String, String>,
 
     pub editors: Option<Vec<crate::editors::Editor>>,
+
+    pub keep_static_styles: bool,
 }
 
 pub struct Store(pub Mutex<AppState>);

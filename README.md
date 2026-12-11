@@ -12,9 +12,9 @@ from one clean, fast, native app. Your fonts never leave your machine.
 <br>
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-7c3aed?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.21.0-5b21b6?style=flat-square)](https://zsync.eu/zfontmanager/)
+[![Version](https://img.shields.io/badge/Version-0.21.1-5b21b6?style=flat-square)](https://zsync.eu/zfontmanager/)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20·%20Windows%20·%20macOS-2d2a4a?style=flat-square)](#-platform-notes)
-[![Languages](https://img.shields.io/badge/Languages-9-4f46e5?style=flat-square)](#-translations)
+[![Languages](https://img.shields.io/badge/Languages-10-4f46e5?style=flat-square)](#-translations)
 [![Built with Tauri](https://img.shields.io/badge/Built%20with-Tauri%20v2-24C8DB?style=flat-square)](https://tauri.app)
 
 <br>
@@ -95,7 +95,7 @@ ZFontManager is the answer to both:
   Everything happens on your machine.
 
 > [!NOTE]
-> ZFontManager is currently at **version 0.21.0** — see the
+> ZFontManager is currently at **version 0.21.1** — see the
 > [changelog](CHANGELOG.md) for what's new. It's already very usable
 > day-to-day, but expect the occasional rough edge — and please
 > [report anything odd](https://github.com/TheHolyOneZ/ZFontManager/issues)!
@@ -327,7 +327,9 @@ This is the first feature that talks to the internet, so it's built carefully:
 
 Files come straight from the [google/fonts](https://github.com/google/fonts)
 repository — the canonical source everything else mirrors — so you get the
-complete font, not a web-optimised subset. That's why Bunny Fonts and Fontsource's
+complete font, not a web-optimised subset. For a family that has a variable
+version, that's the variable font on its own, without a second copy as static
+styles. That's why Bunny Fonts and Fontsource's
 own CDN aren't used for downloads: both serve only script-subsetted web files,
 which would install a dozen partial copies of each style. Fontshare isn't
 offered because its licence forbids redistribution.
@@ -344,12 +346,24 @@ Then pick how the file should be handled:
 
 - **Add to library** — the font stays exactly where it is and is registered
   from there. Good for fonts on an external drive or in a project folder.
+  Fonts from a ZIP have no place of their own, so they always go into the
+  library folder.
 - **Copy to system folder** — the font is copied into your library folder and
   the original is removed.
 
 You can point the library folder somewhere else entirely under
 **Settings → Library folder**. A progress toast keeps you informed on big
 drops, and anything already in your library is skipped rather than duplicated.
+
+**Variable font only.** A ZIP from Google Fonts, and many other font releases,
+holds the variable font and the same family again as one file per style. With
+both installed, most apps list every style twice. So when a drop has a variable
+font, ZFontManager leaves out the static styles it already covers and tells you
+how many. Styles the variable font can't draw are still installed. Some apps
+only use the default style of a variable font (Blender 5.3 does, in text
+objects and in the String to Curves node). If you need other weights there,
+turn off **Settings → Library → Variable font only** to install the static
+styles too.
 
 Drop a folder with subfolders — say `Sans Serif`, `Serif` and `Display` — and
 the toast offers **Make collections from its folders**: each first-level

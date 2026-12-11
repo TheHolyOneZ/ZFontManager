@@ -21,6 +21,7 @@ mod sound;
 mod store;
 #[cfg(feature = "studio-bridge")]
 mod studio_bridge;
+mod variable_cover;
 mod watcher;
 
 use font_types::{FontFace, FontSource, TrashEntry};
@@ -104,23 +105,22 @@ async fn install_fonts(
     mode: String,
 ) -> Result<installer::InstallResult, String> {
     let mode = installer::InstallMode::parse(&mode)?;
-    let library_dir = {
+    let (library_dir, keep_static) = {
         let state = store.0.lock().map_err(|e| e.to_string())?;
-        state.active_library_dir().map(|s| s.to_owned())
+        (state.active_library_dir().map(|s| s.to_owned()), state.keep_static_styles)
     };
     let library = scanner::effective_managed_dir(library_dir.as_deref());
     let known: std::collections::HashSet<String> = existing.into_iter().collect();
     let scope_app = app.clone();
-    let mut result =
-        tauri::async_runtime::spawn_blocking(move || installer::install(&app, paths, &known, mode, &library))
-            .await
-            .map_err(|e| e.to_string())?;
+    let mut result = tauri::async_runtime::spawn_blocking(move || {
+        installer::install(&app, paths, &known, mode, &library, keep_static)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
     let mut auto = false;
     if let Ok(mut state) = store.0.lock() {
-        if mode == installer::InstallMode::Link {
-            for face in &result.installed {
-                state.linked.insert(face.path.clone());
-            }
+        for path in &result.linked {
+            state.linked.insert(path.clone());
         }
         auto = state.auto_activate_imports && result.installed.len() < 64;
         for face in &result.installed {
@@ -717,6 +717,8 @@ struct Settings {
     affinity_enabled: bool,
     affinity_deactivate_on_quit: bool,
     online_fonts_enabled: bool,
+    #[serde(default)]
+    keep_static_styles: bool,
 }
 
 #[tauri::command]
@@ -731,6 +733,7 @@ fn get_settings(store: State<Store>) -> Result<Settings, String> {
         affinity_enabled: state.affinity_enabled,
         affinity_deactivate_on_quit: state.affinity_deactivate_on_quit,
         online_fonts_enabled: state.online_fonts_enabled,
+        keep_static_styles: state.keep_static_styles,
     })
 }
 
@@ -750,6 +753,7 @@ fn set_settings(
         state.affinity_enabled = settings.affinity_enabled;
         state.affinity_deactivate_on_quit = settings.affinity_deactivate_on_quit;
         state.online_fonts_enabled = settings.online_fonts_enabled;
+        state.keep_static_styles = settings.keep_static_styles;
         store::save(&state)?;
     }
     allow_dir(

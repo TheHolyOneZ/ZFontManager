@@ -34,6 +34,7 @@ export interface FontFace {
   features: string[];
   glyphCount: number;
   fileSize: number;
+  createdAt: number | null;
   source: FontSource;
   installable: boolean;
   deactivatable: boolean;

@@ -9,7 +9,7 @@ import { openContextMenu } from "../design/primitives/ContextMenu";
 import { useFontCss } from "../lib/fontLoader";
 import { buildFamilyMenu } from "../lib/menus";
 import { playStar } from "../lib/sound";
-import { useT } from "../lib/i18n";
+import { installationTitle, useT } from "../lib/i18n";
 import { SIZES, useFontStore, type Family } from "../state/fontStore";
 import { SelectBox } from "./SelectBox";
 import { previewText } from "../lib/familyState";
@@ -49,6 +49,7 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
     <article
       className={`cover-card ${selected ? "card-selected" : ""} ${family.active ? "" : "cover-card-off"}`}
       data-family={family.name}
+      title={installationTitle(family.name, family.installedAt)}
       tabIndex={0}
       role="button"
       aria-label={family.name}

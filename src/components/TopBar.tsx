@@ -18,17 +18,17 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { springSnappy, springSoft } from "../design/springs";
-import { SIZES, useFontStore, type SortMode } from "../state/fontStore";
+import { SORT_MODES, SIZES, useFontStore, type SortMode } from "../state/fontStore";
 import type { Classification, FontFormat } from "../lib/ipc";
 import { useLocalePref, useT, type TKey } from "../lib/i18n";
-
-const SORT_MODES = ["name", "styles", "size", "glyphs"] as const satisfies readonly SortMode[];
 
 const SORT_KEYS: Record<SortMode, TKey> = {
   name: "sort.name",
   styles: "sort.styles",
   size: "sort.size",
   glyphs: "sort.glyphs",
+  newest: "sort.newest",
+  oldest: "sort.oldest",
 };
 
 const FORMAT_FILTERS = ["otf", "ttf", "woff", "woff2"] as const;
@@ -69,7 +69,10 @@ function SortMenu() {
               transition={springSnappy}
             >
               {SORT_MODES.map((mode) => (
-                <li key={mode}>
+                <li key={mode} role="presentation">
+                  {mode === "newest" && (
+                    <div className="sort-date-label">{t("sort.installed")}</div>
+                  )}
                   <button
                     role="option"
                     aria-selected={sort === mode}

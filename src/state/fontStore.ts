@@ -1,3 +1,4 @@
+import { byInstallDate } from "../lib/installDate";
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
@@ -58,7 +59,8 @@ export type OnlineSource = "google" | "nerd";
 export type MotionPref = "system" | "reduced";
 export type TransparencyPref = "full" | "reduced";
 export type UiScale = "auto" | number;
-export type SortMode = "name" | "styles" | "size" | "glyphs";
+export const SORT_MODES = ["name", "styles", "size", "glyphs", "newest", "oldest"] as const;
+export type SortMode = (typeof SORT_MODES)[number];
 export type SourceFilter = "all" | "system" | "user";
 
 export type Nav =
@@ -89,6 +91,7 @@ export interface Family {
   deactivatable: boolean;
   tags: string[];
   totalSize: number;
+  installedAt: number | null;
   foundry: string | null;
   classification: Classification;
   scripts: string[];
@@ -484,7 +487,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
             ? clampGlyphSize(prefs.glyphSize)
             : GLYPH_SIZE_DEFAULT,
         previewUppercase: prefs.previewUppercase === true,
-        sort: (["name", "styles", "size", "glyphs"] as const).includes(prefs.sort as SortMode)
+        sort: SORT_MODES.includes(prefs.sort as SortMode)
           ? (prefs.sort as SortMode)
           : "name",
         panelWidth:
@@ -1956,6 +1959,7 @@ export function computeFamilies(
         deactivatable: false,
         tags: tags[f.family] ?? [],
         totalSize: 0,
+        installedAt: null,
         foundry: null,
         classification: "unknown",
         scripts: [],
@@ -1979,6 +1983,9 @@ export function computeFamilies(
     fam.glyphCount = Math.max(fam.glyphCount, f.glyphCount ?? 0);
     fam.deactivatable ||= f.deactivatable;
     fam.totalSize += f.fileSize;
+    if (f.createdAt != null && (fam.installedAt == null || f.createdAt > fam.installedAt)) {
+      fam.installedAt = f.createdAt;
+    }
   }
   for (const fam of map.values()) {
     fam.faces.sort((a, b) => styleOrder(a) - styleOrder(b));
@@ -2083,6 +2090,10 @@ export function selectVisibleFamilies(s: {
     );
   }
   switch (s.sort) {
+    case "newest":
+    case "oldest":
+      out.sort(byInstallDate(s.sort));
+      break;
     case "styles":
       out.sort((a, b) => b.styleCount - a.styleCount || a.name.localeCompare(b.name));
       break;

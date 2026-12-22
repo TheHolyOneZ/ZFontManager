@@ -8,7 +8,7 @@ import { FormatBadge } from "./FamilyCard";
 import { SelectAllBox, SelectBox } from "./SelectBox";
 import { buildFamilyMenu } from "../lib/menus";
 import { openContextMenu } from "../design/primitives/ContextMenu";
-import { useT } from "../lib/i18n";
+import { installationTitle, useT } from "../lib/i18n";
 
 export function FontList({ families }: { families: Family[] }) {
   const t = useT();
@@ -53,6 +53,7 @@ export function FontList({ families }: { families: Family[] }) {
               <button
                 key={item.key}
                 data-family={fam.name}
+                title={installationTitle(fam.name, fam.installedAt)}
                 className={`list-row ${
                   selection.includes(fam.name) ? "row-selected" : ""
                 }`}

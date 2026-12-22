@@ -11,7 +11,7 @@ import { openContextMenu } from "../design/primitives/ContextMenu";
 import { activeConflictsFor, conflictsFor, SIZES, useFontStore, type Family } from "../state/fontStore";
 import { playStar } from "../lib/sound";
 import { formatLabel, previewText, styleGroups, type StyleGroup } from "../lib/familyState";
-import { useT } from "../lib/i18n";
+import { installationTitle, useT } from "../lib/i18n";
 import { SelectBox } from "./SelectBox";
 
 export function FormatBadge({
@@ -166,6 +166,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
     <motion.article
       className={`family-card ${selected ? "card-selected" : ""}`}
       data-family={family.name}
+      title={installationTitle(family.name, family.installedAt)}
       tabIndex={0}
       role="button"
       aria-label={family.name}

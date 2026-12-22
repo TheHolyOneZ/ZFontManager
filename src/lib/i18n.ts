@@ -240,3 +240,9 @@ export function useLocalePref(): LocalePref {
   useSyncExternalStore(subscribe, getVersion, getVersion);
   return pref;
 }
+
+export function installationTitle(name: string, installedAt: number | null): string {
+  if (installedAt == null) return name;
+  const date = new Date(installedAt).toLocaleString(activeLocale());
+  return name + "\n" + t("sort.installed") + ": " + date;
+}

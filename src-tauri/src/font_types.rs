@@ -65,6 +65,9 @@ pub struct FontFace {
     pub features: Vec<String>,
     pub glyph_count: u16,
     pub file_size: u64,
+    /// File creation time in Unix milliseconds, an estimate for installed fonts.
+    #[serde(default)]
+    pub created_at: Option<u64>,
     pub source: FontSource,
     pub installable: bool,
     pub deactivatable: bool,

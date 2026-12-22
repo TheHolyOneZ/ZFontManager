@@ -148,6 +148,7 @@ fn parse_face(
     path: &Path,
     format: FontFormat,
     file_size: u64,
+    created_at: Option<u64>,
     source: FontSource,
 ) -> Option<FontFace> {
     let face = ttf_parser::Face::parse(data, index).ok()?;
@@ -201,6 +202,7 @@ fn parse_face(
         features,
         glyph_count: face.number_of_glyphs(),
         file_size,
+        created_at,
         source,
         installable: installable(format),
         deactivatable: crate::activation::can_deactivate(source) && installable(format),
@@ -246,6 +248,12 @@ pub fn parse_font_file(path: &Path, source: FontSource) -> Vec<FontFace> {
         return Vec::new();
     };
     let file_size = raw.len() as u64;
+    // Read once per file, including collections with multiple faces.
+    let created_at = fs::metadata(path)
+        .and_then(|m| m.created())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64);
     let format = detect_format(&raw, path);
     let decoded = if is_web_format(format) { to_sfnt(raw) } else { Some(raw) };
 
@@ -273,6 +281,7 @@ pub fn parse_font_file(path: &Path, source: FontSource) -> Vec<FontFace> {
             features: Vec::new(),
             glyph_count: 0,
             file_size,
+            created_at,
             source,
             installable: installable(format),
             deactivatable: crate::activation::can_deactivate(source) && installable(format),
@@ -282,7 +291,7 @@ pub fn parse_font_file(path: &Path, source: FontSource) -> Vec<FontFace> {
 
     let count = ttf_parser::fonts_in_collection(&data).unwrap_or(1);
     (0..count)
-        .filter_map(|i| parse_face(&data, i, path, format, file_size, source))
+        .filter_map(|i| parse_face(&data, i, path, format, file_size, created_at, source))
         .collect()
 }
 
@@ -300,6 +309,23 @@ mod tests {
                     .and_then(|e| e.to_str())
                     .is_some_and(|e| e.eq_ignore_ascii_case("ttf") || e.eq_ignore_ascii_case("otf"))
             })
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn installed_faces_use_windows_creation_time() {
+        let path = std::path::PathBuf::from(std::env::var_os("WINDIR").unwrap())
+            .join("Fonts").join("arial.ttf");
+        if !path.is_file() {
+            return;
+        }
+        let created = fs::metadata(&path).unwrap().created().unwrap();
+        let millis = created.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+        let faces = parse_font_file(&path, FontSource::System);
+        assert!(!faces.is_empty());
+        for face in faces {
+            assert_eq!(serde_json::to_value(face).unwrap()["createdAt"], millis);
+        }
     }
 
     #[test]

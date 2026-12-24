@@ -1,4 +1,4 @@
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { confirm, open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
   Columns2,
@@ -23,27 +23,53 @@ import {
 import type { MenuItem } from "../design/primitives/ContextMenu";
 import { toast } from "../design/primitives/Toast";
 import { allTags, familiesFor, useFontStore, type Family } from "../state/fontStore";
-import { ipc } from "./ipc";
+import { ipc, type ExportFile, type FontFace } from "./ipc";
 import { exportSpecimen } from "./specimen";
 import { STUDIO_URL, studioPaths } from "./studio";
 import { t } from "./i18n";
 
-export async function exportFamily(family: Family) {
-  const dir = await open({
-    directory: true,
-    title: t("menu.exportFamilyTitle", { name: family.name }),
+async function pickExportFolder(title: string): Promise<string | null> {
+  const dir = await open({ directory: true, title });
+  if (!dir) return null;
+  if (!(await ipc.isScannedFolder(dir).catch(() => false))) return dir;
+  const goOn = await confirm(t("export.scannedBody", { dir }), {
+    title: t("export.scannedTitle"),
+    kind: "warning",
+    okLabel: t("export.anyway"),
+    cancelLabel: t("bulk.cancel"),
   });
+  return goOn ? dir : null;
+}
+
+function exportFiles(faces: FontFace[]): ExportFile[] {
+  return [...new Map(faces.map((f) => [f.path, f.previewPath])).entries()].map(([path, readFrom]) => ({
+    path,
+    readFrom,
+  }));
+}
+
+function reportFailed(failed: string[]) {
+  if (failed.length > 0) toast.error(t("toast.someFilesFailed", { count: failed.length }), failed[0]);
+}
+
+async function exportTo(title: string, faces: FontFace[], done: string) {
+  const dir = await pickExportFolder(title);
   if (!dir) return;
-  const paths = [...new Set(family.faces.map((f) => f.path))];
   try {
-    const n = await ipc.exportFonts(paths, dir);
-    toast.success(
-      t("toast.exported", { name: family.name }),
-      t("toast.filesCopied", { count: n, dir }),
-    );
+    const report = await ipc.exportFonts(exportFiles(faces), dir);
+    reportFailed(report.failed);
+    if (report.files > 0) toast.success(done, t("toast.filesCopied", { count: report.files, dir }));
   } catch (e) {
     toast.error(t("toast.exportFailed"), String(e));
   }
+}
+
+export function exportFamily(family: Family) {
+  return exportTo(
+    t("menu.exportFamilyTitle", { name: family.name }),
+    family.faces,
+    t("toast.exported", { name: family.name }),
+  );
 }
 
 export async function exportFace(path: string, suggestedName: string) {
@@ -67,22 +93,12 @@ function copyText(text: string, what: string) {
     .catch((e) => toast.error(t("toast.couldntCopy"), String(e)));
 }
 
-async function exportFamilies(families: Family[]) {
-  const dir = await open({
-    directory: true,
-    title: t("menu.exportFamiliesTitle", { count: families.length }),
-  });
-  if (!dir) return;
-  const paths = [...new Set(families.flatMap((f) => f.faces.map((x) => x.path)))];
-  try {
-    const n = await ipc.exportFonts(paths, dir);
-    toast.success(
-      t("toast.exportedFamilies", { count: families.length }),
-      t("toast.filesCopied", { count: n, dir }),
-    );
-  } catch (e) {
-    toast.error(t("toast.exportFailed"), String(e));
-  }
+function exportFamilies(families: Family[]) {
+  return exportTo(
+    t("menu.exportFamiliesTitle", { count: families.length }),
+    families.flatMap((f) => f.faces),
+    t("toast.exportedFamilies", { count: families.length }),
+  );
 }
 
 export async function exportCollection(name: string) {
@@ -95,22 +111,12 @@ export async function exportCollection(name: string) {
     toast.error(t("toast.collectionEmpty", { name }));
     return;
   }
-  const dir = await open({
-    directory: true,
-    title: t("menu.exportCollectionTitle", { name }),
-  });
+  const dir = await pickExportFolder(t("menu.exportCollectionTitle", { name }));
   if (!dir) return;
-  const groups = families.map((f) => ({
-    name: f.name,
-    files: [...new Map(f.faces.map((x) => [x.path, x.previewPath])).entries()].map(
-      ([path, readFrom]) => ({ path, readFrom }),
-    ),
-  }));
+  const groups = families.map((f) => ({ name: f.name, files: exportFiles(f.faces) }));
   try {
     const report = await ipc.exportCollection(dir, name, groups);
-    if (report.failed.length > 0) {
-      toast.error(t("toast.someFilesFailed", { count: report.failed.length }), report.failed[0]);
-    }
+    reportFailed(report.failed);
     if (report.files === 0) return;
     toast.success(
       t("toast.collectionExported", { name }),

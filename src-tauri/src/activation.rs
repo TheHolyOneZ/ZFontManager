@@ -658,7 +658,7 @@ fn settle_watched(state: &mut AppState) {
     }
     changed |= state.deactivated.len() != before;
 
-    let roots: Vec<std::path::PathBuf> = state.extra_dirs.iter().map(std::path::PathBuf::from).collect();
+    let roots: Vec<std::path::PathBuf> = state.scan_roots().map(std::path::PathBuf::from).collect();
     let mut aliases = crate::aliases::Aliases::read(&crate::aliases::dir());
     let pruned = aliases.prune(|target| {
         roots.iter().any(|r| target.starts_with(r)) && !crate::scanner::seen_by_system(target)

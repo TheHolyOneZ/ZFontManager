@@ -13,7 +13,7 @@ pub fn applies(state: &AppState, path: &str) -> bool {
         return false;
     }
     let file = Path::new(path);
-    state.extra_dirs.iter().any(|d| file.starts_with(d)) && !crate::scanner::seen_by_system(file)
+    state.scan_roots().any(|d| file.starts_with(d)) && !crate::scanner::seen_by_system(file)
 }
 
 pub struct Aliases {
@@ -264,6 +264,15 @@ mod tests {
         assert!(!applies(&state, "/somewhere/else/Font.ttf"));
         state.linked.insert(inside.clone());
         assert!(!applies(&state, &inside));
+
+        let library = std::env::temp_dir().join("zfm-library-applies");
+        let stored = library.join("Font.ttf").to_string_lossy().into_owned();
+        state.library_dir = Some(library.to_string_lossy().into_owned());
+        assert!(!applies(&state, &stored));
+        state.library_dir_enabled = true;
+        assert!(applies(&state, &stored));
+        state.library_dir = Some(String::new());
+        assert!(!applies(&state, &stored));
 
         let home = dirs::home_dir().unwrap();
         #[cfg(target_os = "linux")]

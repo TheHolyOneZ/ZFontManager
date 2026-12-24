@@ -12,7 +12,7 @@ from one clean, fast, native app. Your fonts never leave your machine.
 <br>
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-7c3aed?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.21.1-5b21b6?style=flat-square)](https://zsync.eu/zfontmanager/)
+[![Version](https://img.shields.io/badge/Version-0.21.2-5b21b6?style=flat-square)](https://zsync.eu/zfontmanager/)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20·%20Windows%20·%20macOS-2d2a4a?style=flat-square)](#-platform-notes)
 [![Languages](https://img.shields.io/badge/Languages-10-4f46e5?style=flat-square)](#-translations)
 [![Built with Tauri](https://img.shields.io/badge/Built%20with-Tauri%20v2-24C8DB?style=flat-square)](https://tauri.app)
@@ -95,7 +95,7 @@ ZFontManager is the answer to both:
   Everything happens on your machine.
 
 > [!NOTE]
-> ZFontManager is currently at **version 0.21.1** — see the
+> ZFontManager is currently at **version 0.21.2** — see the
 > [changelog](CHANGELOG.md) for what's new. It's already very usable
 > day-to-day, but expect the occasional rough edge — and please
 > [report anything odd](https://github.com/TheHolyOneZ/ZFontManager/issues)!
@@ -352,7 +352,8 @@ Then pick how the file should be handled:
   the original is removed.
 
 You can point the library folder somewhere else entirely under
-**Settings → Library folder**. A progress toast keeps you informed on big
+**Settings → Library folder**, and the fonts in it are part of your library.
+A progress toast keeps you informed on big
 drops, and anything already in your library is skipped rather than duplicated.
 
 **Variable font only.** A ZIP from Google Fonts, and many other font releases,
@@ -409,7 +410,8 @@ warning.
 Uninstalling a font never silently deletes anything. Removed fonts go to a
 **restorable Trash** inside the app — the actual files are kept safe. Made a
 mistake? Open the Trash tab, hit Restore, and the font is back exactly where
-it was. Only "Empty Trash" or a per-item "Delete permanently" actually
+it was. If another file has taken its place in the meantime, both are kept.
+Only "Empty Trash" or a per-item "Delete permanently" actually
 removes files, and both are clearly marked.
 
 ### Organize: tags, collections, favorites, notes
@@ -427,7 +429,9 @@ Four complementary ways to impose order on font chaos:
   jump to that collection. Right-click a watched folder to turn it, or each of
   its subfolders, into a collection, and right-click a collection →
   **Export collection to folders…** to copy it into a real folder with one
-  subfolder per family — the tidy font folder you always meant to have.
+  subfolder per family — the tidy font folder you always meant to have. Pick a
+  folder outside your watched folders, or the copies show up as duplicates
+  (ZFontManager asks first).
 - **Favorites** — one star for your go-to typefaces, with its own sidebar view.
   Press <kbd>F</kbd> on any selected font.
 - **Notes** — a small text field per family for things you'd otherwise
@@ -458,7 +462,8 @@ Four complementary ways to impose order on font chaos:
 - **Variable fonts only** — one switch to see just the flexible ones.
 - **Hide fonts the OS won't let you turn off** — on Windows and macOS, drop the
   system fonts and see only what you can actually act on.
-- **Sort** by name, style count, file size, or glyph count.
+- **Sort** by name, style count, file size, glyph count, or the date a font was
+  installed (an estimate, taken from the font file).
 
 The sidebar also narrows the library by state: **Activated**, **Activated
 until close**, **Deactivated**, **Last imported** and **System fonts**. Each

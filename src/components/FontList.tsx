@@ -9,9 +9,11 @@ import { SelectAllBox, SelectBox } from "./SelectBox";
 import { buildFamilyMenu } from "../lib/menus";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { useT } from "../lib/i18n";
+import { useInstalledTitle } from "../lib/useInstalledTitle";
 
 export function FontList({ families }: { families: Family[] }) {
   const t = useT();
+  const installedTitle = useInstalledTitle();
   const parentRef = useRef<HTMLDivElement>(null);
   const setFamilyActive = useFontStore((s) => s.setFamilyActive);
   const selectWith = useFontStore((s) => s.selectWith);
@@ -53,6 +55,7 @@ export function FontList({ families }: { families: Family[] }) {
               <button
                 key={item.key}
                 data-family={fam.name}
+                title={installedTitle(fam.installedAt)}
                 className={`list-row ${
                   selection.includes(fam.name) ? "row-selected" : ""
                 }`}

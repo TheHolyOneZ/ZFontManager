@@ -122,6 +122,24 @@ fn take_temp_file(from: &Path, to: &Path) -> Result<(), String> {
     Ok(())
 }
 
+fn relocate(from: &Path, to: &Path) -> Result<(), String> {
+    if fs::rename(from, to).is_ok() {
+        return Ok(());
+    }
+    fs::copy(from, to).map_err(|e| e.to_string())?;
+    fs::remove_file(from).map_err(|e| {
+        let _ = fs::remove_file(to);
+        e.to_string()
+    })
+}
+
+fn put_back(trashed: &Path, original: &Path) -> Result<(), String> {
+    let dir = original.parent().ok_or("invalid path")?;
+    let name = original.file_name().ok_or("invalid path")?;
+    fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    relocate(trashed, &unique_dest(dir, name))
+}
+
 fn recycle(path: &Path) -> Result<(), String> {
     trash::delete(path).map_err(|e| e.to_string())
 }
@@ -343,7 +361,7 @@ pub fn uninstall(path: &str, family: &str) -> Result<TrashEntry, String> {
     let src = Path::new(path);
     let file_name = src.file_name().ok_or("invalid path")?;
     let dest = unique_dest(&trash, file_name);
-    move_file(src, &dest)?;
+    relocate(src, &dest)?;
 
     let entry = TrashEntry {
         id: dest.to_string_lossy().into_owned(),
@@ -393,10 +411,7 @@ pub fn restore(entry_id: &str) -> Result<RestoreOutcome, String> {
         refresh_system_font_cache();
         return Ok(RestoreOutcome::Relinked(entry.original_path));
     }
-    if let Some(parent) = Path::new(&entry.original_path).parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-    move_file(Path::new(&entry.trashed_path), Path::new(&entry.original_path))?;
+    put_back(Path::new(&entry.trashed_path), Path::new(&entry.original_path))?;
     remove_sidecar(&entry.trashed_path);
     refresh_system_font_cache();
     Ok(RestoreOutcome::Moved)
@@ -566,6 +581,24 @@ mod tests {
         assert_eq!(InstallMode::Move.for_file(outside, &temp), InstallMode::Move);
         assert_eq!(InstallMode::Link.for_file(&data.join("fonts/a.ttf"), &temp), InstallMode::Link);
         assert_eq!(InstallMode::Link.for_file(&data.join("stagingX/a.ttf"), &temp), InstallMode::Link);
+    }
+
+    #[test]
+    fn restoring_keeps_a_file_that_took_the_old_place() {
+        use super::*;
+        let tmp = std::env::temp_dir().join(format!("zfm-put-back-{}", std::process::id()));
+        fs::create_dir_all(&tmp).unwrap();
+        let trashed = tmp.join("trashed.ttf");
+        let original = tmp.join("gone/A.ttf");
+        fs::write(&trashed, b"old").unwrap();
+        put_back(&trashed, &original).unwrap();
+        assert_eq!(fs::read(&original).unwrap(), b"old");
+        fs::write(&trashed, b"older").unwrap();
+        put_back(&trashed, &original).unwrap();
+        assert_eq!(fs::read(&original).unwrap(), b"old");
+        assert_eq!(fs::read(tmp.join("gone/1-A.ttf")).unwrap(), b"older");
+        assert!(!trashed.exists());
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]

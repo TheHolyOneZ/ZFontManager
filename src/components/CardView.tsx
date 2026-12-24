@@ -10,6 +10,7 @@ import { useFontCss } from "../lib/fontLoader";
 import { buildFamilyMenu } from "../lib/menus";
 import { playStar } from "../lib/sound";
 import { useT } from "../lib/i18n";
+import { useInstalledTitle } from "../lib/useInstalledTitle";
 import { SIZES, useFontStore, type Family } from "../state/fontStore";
 import { SelectBox } from "./SelectBox";
 import { previewText } from "../lib/familyState";
@@ -27,6 +28,7 @@ function hue(name: string): number {
 
 const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; cover: string | undefined }) {
   const t = useT();
+  const installedTitle = useInstalledTitle();
   const sampleText = useFontStore((s) => s.sampleText);
   const previewUppercase = useFontStore((s) => s.previewUppercase);
   const sizeIndex = useFontStore((s) => s.sizeIndex);
@@ -49,6 +51,7 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
     <article
       className={`cover-card ${selected ? "card-selected" : ""} ${family.active ? "" : "cover-card-off"}`}
       data-family={family.name}
+      title={installedTitle(family.installedAt)}
       tabIndex={0}
       role="button"
       aria-label={family.name}

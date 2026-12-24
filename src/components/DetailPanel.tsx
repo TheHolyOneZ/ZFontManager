@@ -16,7 +16,8 @@ import { exportFace, exportFamily, openInStudio } from "../lib/menus";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { classifyLicense } from "../lib/license";
 import { playStar, playTag } from "../lib/sound";
-import { t as translate, useT, type TKey } from "../lib/i18n";
+import { activeLocale, t as translate, useT, type TKey } from "../lib/i18n";
+import { formatInstallDate } from "../lib/installDate";
 
 function copyName(text: string, what: string) {
   navigator.clipboard
@@ -83,12 +84,12 @@ function StyleRow({
         aria-label={t("detail.exportFace", { family, style: face.style })}
         onClick={(e) => {
           e.stopPropagation();
-          void exportFace(face.path, pathBasename(face.path));
+          void exportFace(face.previewPath ?? face.path, pathBasename(face.path));
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.stopPropagation();
-            void exportFace(face.path, pathBasename(face.path));
+            void exportFace(face.previewPath ?? face.path, pathBasename(face.path));
           }
         }}
         whileTap={{ scale: 0.9 }}
@@ -938,6 +939,12 @@ export function DetailPanel() {
                 )}
                 <dt>{t("detail.fileSize")}</dt>
                 <dd className="tabular">{formatBytes(family.totalSize)}</dd>
+                {family.installedAt != null && (
+                  <>
+                    <dt>{t("sort.installed")}</dt>
+                    <dd className="tabular">{formatInstallDate(family.installedAt, activeLocale())}</dd>
+                  </>
+                )}
                 {family.foundry && (
                   <>
                     <dt>{t("detail.foundry")}</dt>

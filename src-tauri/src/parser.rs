@@ -148,6 +148,7 @@ fn parse_face(
     path: &Path,
     format: FontFormat,
     file_size: u64,
+    created_at: Option<u64>,
     source: FontSource,
 ) -> Option<FontFace> {
     let face = ttf_parser::Face::parse(data, index).ok()?;
@@ -201,6 +202,7 @@ fn parse_face(
         features,
         glyph_count: face.number_of_glyphs(),
         file_size,
+        created_at,
         source,
         installable: installable(format),
         deactivatable: crate::activation::can_deactivate(source) && installable(format),
@@ -241,11 +243,18 @@ pub fn read_sfnt(path: &Path) -> Result<Vec<u8>, String> {
     to_sfnt(data).ok_or_else(|| format!("couldn't decode this web font: {}", path.display()))
 }
 
+fn created_millis(path: &Path) -> Option<u64> {
+    let created = fs::metadata(path).and_then(|m| m.created()).ok()?;
+    let millis = created.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as u64;
+    (millis > 0).then_some(millis)
+}
+
 pub fn parse_font_file(path: &Path, source: FontSource) -> Vec<FontFace> {
     let Ok(raw) = fs::read(path) else {
         return Vec::new();
     };
     let file_size = raw.len() as u64;
+    let created_at = created_millis(path);
     let format = detect_format(&raw, path);
     let decoded = if is_web_format(format) { to_sfnt(raw) } else { Some(raw) };
 
@@ -273,6 +282,7 @@ pub fn parse_font_file(path: &Path, source: FontSource) -> Vec<FontFace> {
             features: Vec::new(),
             glyph_count: 0,
             file_size,
+            created_at,
             source,
             installable: installable(format),
             deactivatable: crate::activation::can_deactivate(source) && installable(format),
@@ -282,7 +292,7 @@ pub fn parse_font_file(path: &Path, source: FontSource) -> Vec<FontFace> {
 
     let count = ttf_parser::fonts_in_collection(&data).unwrap_or(1);
     (0..count)
-        .filter_map(|i| parse_face(&data, i, path, format, file_size, source))
+        .filter_map(|i| parse_face(&data, i, path, format, file_size, created_at, source))
         .collect()
 }
 
@@ -310,6 +320,24 @@ mod tests {
         let f = &faces[0];
         assert!(!f.family.is_empty());
         assert!(f.file_size > 0);
+    }
+
+    #[test]
+    fn faces_carry_the_creation_time_of_their_file() {
+        let Some(font) = system_font() else { return };
+        let ext = font.extension().unwrap().to_string_lossy().into_owned();
+        let copy = std::env::temp_dir().join(format!("zfm-created-{}.{ext}", std::process::id()));
+        let before = std::time::SystemTime::now() - std::time::Duration::from_secs(5);
+        fs::write(&copy, fs::read(&font).unwrap()).unwrap();
+        let supported = fs::metadata(&copy).unwrap().created().is_ok();
+        let faces = parse_font_file(&copy, FontSource::User);
+        let _ = fs::remove_file(&copy);
+        let floor = before.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+        assert!(!faces.is_empty());
+        for face in faces {
+            assert_eq!(face.created_at.is_some(), supported);
+            assert!(face.created_at.is_none_or(|t| t >= floor));
+        }
     }
 
     fn wrap_as_woff1(ttf: &[u8]) -> Vec<u8> {

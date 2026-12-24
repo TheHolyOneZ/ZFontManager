@@ -22,6 +22,7 @@ import {
 import { matchAffinityFonts, type AffinityEvent } from "../lib/affinity";
 import { familyActivation, isWebFormat, pathsToToggle, sortFormats, styleGroups } from "../lib/familyState";
 import { folderGroups, inFolder } from "../lib/folders";
+import { byInstallDate } from "../lib/installDate";
 import { editorPath } from "../lib/studio";
 import { toast } from "../design/primitives/Toast";
 import { setQuickMotion } from "../design/springs";
@@ -58,7 +59,8 @@ export type OnlineSource = "google" | "nerd";
 export type MotionPref = "system" | "reduced";
 export type TransparencyPref = "full" | "reduced";
 export type UiScale = "auto" | number;
-export type SortMode = "name" | "styles" | "size" | "glyphs";
+export const SORT_MODES = ["name", "styles", "size", "glyphs", "newest", "oldest"] as const;
+export type SortMode = (typeof SORT_MODES)[number];
 export type SourceFilter = "all" | "system" | "user";
 
 export type Nav =
@@ -89,6 +91,7 @@ export interface Family {
   deactivatable: boolean;
   tags: string[];
   totalSize: number;
+  installedAt: number | null;
   foundry: string | null;
   classification: Classification;
   scripts: string[];
@@ -199,7 +202,7 @@ interface FontStore {
   duplicateReport: { names: string[]; at: number } | null;
 
   init: () => Promise<void>;
-  rescan: () => Promise<void>;
+  rescan: () => Promise<boolean>;
   setFamilyActive: (family: string, active: boolean) => Promise<void>;
   setStyleActive: (family: string, key: string, active: boolean) => Promise<void>;
   activateFamilySession: (family: string) => Promise<void>;
@@ -372,6 +375,45 @@ function persistPrefs(get: () => FontStore) {
   }, 600);
 }
 
+let scanTurn = 0;
+let latestScan: Promise<boolean> = Promise.resolve(false);
+
+async function finishLatest(): Promise<boolean> {
+  await latestScan;
+  return false;
+}
+
+async function scan(turn: number): Promise<boolean> {
+  const { getState: get, setState: set } = useFontStore;
+  set({ phase: "scanning", scanProgress: { done: 0, total: 0 } });
+  try {
+    const [fonts, tags, collections, favorites, notes, covers, trash] = await Promise.all([
+      ipc.scanFonts(),
+      ipc.getTags(),
+      ipc.getCollections(),
+      ipc.getFavorites(),
+      ipc.getNotes(),
+      ipc.getCovers(),
+      ipc.listTrash(),
+    ]);
+    if (turn !== scanTurn) return finishLatest();
+    set({ fonts, tags, collections, favorites, notes, covers, trash, phase: "ready" });
+    const names = new Set(fonts.map((f) => f.family));
+    const keptImported = get().lastImported.filter((n) => names.has(n));
+    if (get().charFilter) set({ charMatches: null, charSearching: false });
+    if (keptImported.length !== get().lastImported.length) set({ lastImported: keptImported });
+    const alive = new Set(fonts.filter((f) => f.active).map((f) => f.family));
+    const kept = get().sessionActivated.filter((n) => alive.has(n));
+    if (kept.length !== get().sessionActivated.length) set({ sessionActivated: kept });
+    return true;
+  } catch (e) {
+    if (turn !== scanTurn) return finishLatest();
+    set({ phase: "error" });
+    toast.error(t("toast.couldntScan"), String(e));
+    return false;
+  }
+}
+
 export const useFontStore = create<FontStore>((set, get) => ({
   phase: "scanning",
   scanProgress: { done: 0, total: 0 },
@@ -484,7 +526,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
             ? clampGlyphSize(prefs.glyphSize)
             : GLYPH_SIZE_DEFAULT,
         previewUppercase: prefs.previewUppercase === true,
-        sort: (["name", "styles", "size", "glyphs"] as const).includes(prefs.sort as SortMode)
+        sort: SORT_MODES.includes(prefs.sort as SortMode)
           ? (prefs.sort as SortMode)
           : "name",
         panelWidth:
@@ -562,14 +604,17 @@ export const useFontStore = create<FontStore>((set, get) => ({
     let watchTimer: ReturnType<typeof setTimeout> | undefined;
     await listen("fonts:changed", () => {
       clearTimeout(watchTimer);
-      watchTimer = setTimeout(() => {
-        if (get().phase === "scanning") return;
+      watchTimer = setTimeout(function refresh() {
+        if (get().phase === "scanning") {
+          watchTimer = setTimeout(refresh, 1500);
+          return;
+        }
         const before = get().fonts.length;
         void get()
           .rescan()
-          .then(() => {
+          .then((done) => {
             const after = get().fonts.length;
-            if (after !== before) {
+            if (done && after !== before) {
               toast.success(
                 t("toast.libraryUpdated"),
                 after > before
@@ -613,33 +658,12 @@ export const useFontStore = create<FontStore>((set, get) => ({
     await listen<OnlineProgress>("online:progress", (e) => {
       set({ onlineProgress: e.payload });
     });
-    await get().rescan();
+    void get().rescan();
   },
 
-  rescan: async () => {
-    set({ phase: "scanning" });
-    try {
-      const [fonts, tags, collections, favorites, notes, covers, trash] = await Promise.all([
-        ipc.scanFonts(),
-        ipc.getTags(),
-        ipc.getCollections(),
-        ipc.getFavorites(),
-        ipc.getNotes(),
-        ipc.getCovers(),
-        ipc.listTrash(),
-      ]);
-      set({ fonts, tags, collections, favorites, notes, covers, trash, phase: "ready" });
-      const names = new Set(fonts.map((f) => f.family));
-      const keptImported = get().lastImported.filter((n) => names.has(n));
-      if (get().charFilter) set({ charMatches: null, charSearching: false });
-      if (keptImported.length !== get().lastImported.length) set({ lastImported: keptImported });
-      const alive = new Set(fonts.filter((f) => f.active).map((f) => f.family));
-      const kept = get().sessionActivated.filter((n) => alive.has(n));
-      if (kept.length !== get().sessionActivated.length) set({ sessionActivated: kept });
-    } catch (e) {
-      set({ phase: "error" });
-      toast.error(t("toast.couldntScan"), String(e));
-    }
+  rescan: () => {
+    latestScan = scan(++scanTurn);
+    return latestScan;
   },
 
   setStyleActive: async (family, key, active) => {
@@ -1472,10 +1496,10 @@ export const useFontStore = create<FontStore>((set, get) => ({
       prev.extraDirs.some((d, i) => d !== settings.extraDirs[i]) ||
       prev.libraryDir !== settings.libraryDir ||
       prev.libraryDirEnabled !== settings.libraryDirEnabled;
-    if (!dirsChanged || get().phase === "scanning") return;
+    if (!dirsChanged) return;
     const before = get().fonts.length;
-    await get().rescan();
-    if (get().phase !== "ready") return;
+    const firstScan = before === 0 && get().phase === "scanning";
+    if (!(await get().rescan()) || firstScan) return;
     const after = get().fonts.length;
     const added = settings.extraDirs.length > prev.extraDirs.length;
     toast.success(
@@ -1956,6 +1980,7 @@ export function computeFamilies(
         deactivatable: false,
         tags: tags[f.family] ?? [],
         totalSize: 0,
+        installedAt: null,
         foundry: null,
         classification: "unknown",
         scripts: [],
@@ -1979,6 +2004,9 @@ export function computeFamilies(
     fam.glyphCount = Math.max(fam.glyphCount, f.glyphCount ?? 0);
     fam.deactivatable ||= f.deactivatable;
     fam.totalSize += f.fileSize;
+    if (f.createdAt != null && (fam.installedAt == null || f.createdAt > fam.installedAt)) {
+      fam.installedAt = f.createdAt;
+    }
   }
   for (const fam of map.values()) {
     fam.faces.sort((a, b) => styleOrder(a) - styleOrder(b));
@@ -2083,6 +2111,10 @@ export function selectVisibleFamilies(s: {
     );
   }
   switch (s.sort) {
+    case "newest":
+    case "oldest":
+      out.sort(byInstallDate(s.sort));
+      break;
     case "styles":
       out.sort((a, b) => b.styleCount - a.styleCount || a.name.localeCompare(b.name));
       break;

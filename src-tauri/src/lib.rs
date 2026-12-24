@@ -35,18 +35,23 @@ async fn scan_fonts(app: tauri::AppHandle) -> Result<Vec<FontFace>, String> {
         let store: State<Store> = app.state();
         let state = store.0.lock().map_err(|e| e.to_string())?;
         (
-            state.extra_dirs.clone(),
+            state.scan_dirs(),
             state.active_library_dir().map(|s| s.to_owned()),
             state.linked.clone(),
         )
     };
     let managed = scanner::effective_managed_dir(library_dir.as_deref());
+    let turn = scanner::next_turn();
     let faces = tauri::async_runtime::spawn_blocking({
         let app = app.clone();
-        move || scanner::merge_linked(scanner::scan_all(&app, &extra, &managed), &linked)
+        move || {
+            scanner::scan_all(&app, &extra, &managed, turn)
+                .map(|faces| scanner::merge_linked(faces, &linked))
+        }
     })
     .await
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| e.to_string())?
+    .ok_or("a newer scan took over")?;
 
     diag::index_library(&faces);
     let probe = activation::probe();
@@ -602,7 +607,7 @@ fn get_charset(path: String, face_index: u32) -> Result<Vec<u32>, String> {
 
 #[tauri::command]
 fn export_font(src: String, dest: String) -> Result<(), String> {
-    std::fs::copy(&src, &dest).map(|_| ()).map_err(|e| e.to_string())
+    export::export_file(std::path::Path::new(&src), std::path::Path::new(&dest))
 }
 
 #[tauri::command]
@@ -678,19 +683,22 @@ fn get_features(path: String, face_index: u32) -> Result<Vec<String>, String> {
 }
 
 #[tauri::command]
-fn export_fonts(paths: Vec<String>, dest_dir: String) -> Result<u32, String> {
-    let dir = std::path::Path::new(&dest_dir);
-    if !dir.is_dir() {
-        return Err("destination is not a directory".into());
-    }
-    let mut n = 0;
-    for p in paths {
-        let src = std::path::Path::new(&p);
-        let name = src.file_name().ok_or("invalid font path")?;
-        std::fs::copy(src, dir.join(name)).map_err(|e| e.to_string())?;
-        n += 1;
-    }
-    Ok(n)
+async fn export_fonts(files: Vec<export::GroupFile>, dest_dir: String) -> Result<export::Report, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        export::export_flat(std::path::Path::new(&dest_dir), &files)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn is_scanned_folder(store: State<Store>, dir: String) -> Result<bool, String> {
+    let state = store.0.lock().map_err(|e| e.to_string())?;
+    let roots: Vec<std::path::PathBuf> = scanner::all_dirs(&state.scan_dirs())
+        .into_iter()
+        .map(|(root, _)| root)
+        .collect();
+    Ok(export::is_inside(std::path::Path::new(&dir), &roots))
 }
 
 #[tauri::command]
@@ -737,13 +745,13 @@ fn get_settings(store: State<Store>) -> Result<Settings, String> {
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn set_settings(
     app: tauri::AppHandle,
     store: State<Store>,
     settings: Settings,
 ) -> Result<(), String> {
-    {
+    let scanned = {
         let mut state = store.0.lock().map_err(|e| e.to_string())?;
         state.extra_dirs = settings.extra_dirs.clone();
         state.watch_enabled = settings.watch_enabled;
@@ -755,7 +763,8 @@ fn set_settings(
         state.online_fonts_enabled = settings.online_fonts_enabled;
         state.keep_static_styles = settings.keep_static_styles;
         store::save(&state)?;
-    }
+        state.scan_dirs()
+    };
     allow_dir(
         &app,
         &scanner::effective_managed_dir(
@@ -765,8 +774,8 @@ fn set_settings(
                 .flatten(),
         ),
     );
-    allow_previews(&app, &settings.extra_dirs);
-    apply_watch(&app, settings.watch_enabled, &settings.extra_dirs)
+    allow_previews(&app, &scanned);
+    apply_watch(&app)
 }
 
 #[tauri::command]
@@ -792,12 +801,17 @@ fn allow_previews(app: &tauri::AppHandle, extra: &[String]) {
     }
 }
 
-fn apply_watch(app: &tauri::AppHandle, enabled: bool, extra: &[String]) -> Result<(), String> {
+fn apply_watch(app: &tauri::AppHandle) -> Result<(), String> {
     let handle: State<watcher::WatchHandle> = app.state();
     let mut slot = handle.0.lock().map_err(|e| e.to_string())?;
+    let (enabled, scanned) = {
+        let store: State<Store> = app.state();
+        let state = store.0.lock().map_err(|e| e.to_string())?;
+        (state.watch_enabled, state.scan_dirs())
+    };
     *slot = None;
     if enabled {
-        let dirs = scanner::all_dirs(extra).into_iter().map(|(d, _)| d).collect();
+        let dirs = scanner::all_dirs(&scanned).into_iter().map(|(d, _)| d).collect();
         *slot = Some(watcher::start(app.clone(), dirs)?);
     }
     Ok(())
@@ -1206,13 +1220,12 @@ pub fn run() {
     #[cfg(feature = "studio-bridge")]
     studio_bridge::cleanup_leftovers();
 
-    let watch_enabled = state.watch_enabled;
     let ui_scale_pref = state
         .prefs
         .get("uiScale")
         .and_then(|v| v.as_f64())
         .map(|s| s.clamp(0.5, 2.0));
-    let extra_dirs = state.extra_dirs.clone();
+    let scanned = state.scan_dirs();
     let library_dir = state.active_library_dir().map(|s| s.to_owned());
     let linked_dirs: Vec<String> = state.linked.iter().cloned().collect();
 
@@ -1251,7 +1264,7 @@ pub fn run() {
                     }
                 });
             }
-            allow_previews(app.handle(), &extra_dirs);
+            allow_previews(app.handle(), &scanned);
             allow_dir(app.handle(), &store::covers_dir());
             allow_dir(
                 app.handle(),
@@ -1262,9 +1275,10 @@ pub fn run() {
                     allow_dir(app.handle(), parent);
                 }
             }
-            if watch_enabled {
-                let _ = apply_watch(app.handle(), true, &extra_dirs);
-            }
+            let watch_app = app.handle().clone();
+            std::thread::spawn(move || {
+                let _ = apply_watch(&watch_app);
+            });
             if !cfg!(target_os = "linux") {
                 let affinity_app = app.handle().clone();
                 std::thread::spawn(move || loop {
@@ -1309,6 +1323,7 @@ pub fn run() {
             rename_collection,
             export_font,
             export_fonts,
+            is_scanned_folder,
             export_collection,
             write_text_file,
             read_text_file,

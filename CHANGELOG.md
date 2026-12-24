@@ -4,6 +4,43 @@ All notable changes to ZFontManager are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.21.2] — 2026-12-24
+
+### Added
+
+- **Sort by date.** The sort menu has Newest first and Oldest first, so the
+  fonts you installed last are easy to find. The date also shows in the
+  details panel, and when you hover over a font while sorting by date. It is
+  the date the font file was created on your computer, so treat it as an
+  estimate. Contributed by triplenick. (#61)
+
+### Fixed
+
+- **Exporting into a watched folder no longer piles up copies.** Export
+  collection to folders… could be pointed at a folder ZFontManager already
+  scans. The copies then counted as part of the collection, and every further
+  export added all of them again. ZFontManager now asks before it exports into
+  such a folder, and exporting again adds nothing that is already there. (#60)
+- **A slow scan can be stopped.** Removing a watched folder while it is still
+  being read stops the scan at once and starts over without it. Before, the
+  scan ran to the end and the change was not picked up. You can also add
+  another folder while a scan is running. (#60)
+- The window opens right away and shows the scan progress. Until now it stayed
+  hidden until the first scan was done, which could take minutes with a very
+  large watched folder. (#60)
+- **Exporting a font into the folder it is already in no longer empties the
+  file.** Export family, Export font file and exporting a selection could
+  overwrite the original with an empty file. They also no longer replace a
+  different font with the same file name, the new one gets a number instead.
+- **Fonts in a custom library folder show up again.** With Settings → Library
+  folder set to your own folder, the fonts in it were missing from the library
+  after a restart, and on Linux and macOS other apps couldn't use them.
+- Restoring a font from the Trash no longer replaces a file that has taken its
+  old place. Both are kept.
+- Deleting a font on another drive no longer leaves a second copy in the
+  system trash, and trash folders inside a watched folder are skipped.
+- Fonts added while a scan is running are picked up afterwards.
+
 ## [0.21.1] — 2026-12-11
 
 ### Changed

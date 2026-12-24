@@ -63,6 +63,18 @@ impl AppState {
             None
         }
     }
+
+    pub fn scan_roots(&self) -> impl Iterator<Item = &str> {
+        self.extra_dirs
+            .iter()
+            .map(String::as_str)
+            .chain(self.active_library_dir())
+            .filter(|dir| !dir.trim().is_empty())
+    }
+
+    pub fn scan_dirs(&self) -> Vec<String> {
+        self.scan_roots().map(str::to_string).collect()
+    }
 }
 
 pub const PORTABLE_MARKER: &str = "portable.txt";

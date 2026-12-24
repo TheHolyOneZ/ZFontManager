@@ -43,6 +43,7 @@ function family(name: string, psPrefix: string): FontFace[] {
       features: [],
       glyphCount: 0,
       fileSize: 0,
+      createdAt: null,
       source: "user",
       installable: true,
       deactivatable: true,

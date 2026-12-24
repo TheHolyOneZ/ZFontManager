@@ -34,6 +34,7 @@ export interface FontFace {
   features: string[];
   glyphCount: number;
   fileSize: number;
+  createdAt: number | null;
   source: FontSource;
   installable: boolean;
   deactivatable: boolean;
@@ -48,9 +49,14 @@ export interface TrashEntry {
   trashedAt: number;
 }
 
+export interface ExportFile {
+  path: string;
+  readFrom: string | null;
+}
+
 export interface ExportGroup {
   name: string;
-  files: { path: string; readFrom: string | null }[];
+  files: ExportFile[];
 }
 
 export interface ExportReport {
@@ -263,8 +269,9 @@ export const ipc = {
     invoke<void>("write_text_file", { path, content }),
   exportCollection: (destDir: string, name: string, families: ExportGroup[]) =>
     invoke<ExportReport>("export_collection", { destDir, name, families }),
-  exportFonts: (paths: string[], destDir: string) =>
-    invoke<number>("export_fonts", { paths, destDir }),
+  exportFonts: (files: ExportFile[], destDir: string) =>
+    invoke<ExportReport>("export_fonts", { files, destDir }),
+  isScannedFolder: (dir: string) => invoke<boolean>("is_scanned_folder", { dir }),
   adobeAvailable: () => invoke<boolean>("adobe_available"),
   studioAvailable: () => invoke<boolean>("studio_available"),
   openInStudio: (paths: string[]) => invoke<void>("studio_open", { paths }),

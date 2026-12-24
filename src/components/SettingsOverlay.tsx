@@ -205,7 +205,7 @@ function LibraryPage() {
               </div>
             ))}
             <div className="set-actions set-actions-inline">
-              <button className="set-btn" onClick={() => void addFolder()} disabled={scanning}>
+              <button className="set-btn" onClick={() => void addFolder()}>
                 <FolderPlus size={13} strokeWidth={1.5} />
                 {t("settings.addFolder")}
               </button>

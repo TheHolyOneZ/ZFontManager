@@ -3,6 +3,7 @@ use crate::parser;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::Emitter;
 use walkdir::WalkDir;
 
@@ -92,29 +93,71 @@ pub fn all_dirs(extra: &[String]) -> Vec<(PathBuf, FontSource)> {
     dirs_list
 }
 
-pub fn scan_all(app: &tauri::AppHandle, extra: &[String], managed: &Path) -> Vec<FontFace> {
+static TURN: AtomicU64 = AtomicU64::new(0);
+
+pub fn next_turn() -> u64 {
+    TURN.fetch_add(1, Ordering::SeqCst) + 1
+}
+
+fn is_current(turn: u64) -> bool {
+    TURN.load(Ordering::SeqCst) == turn
+}
+
+fn is_trash_name(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    matches!(name.as_str(), ".trash" | ".trashes" | "$recycle.bin" | "#recycle" | "@recycle")
+        || name.starts_with(".trash-")
+}
+
+fn private_dirs() -> Vec<PathBuf> {
+    let app = crate::store::app_data_dir();
+    let mut dirs: Vec<PathBuf> = ["Trash", "Deactivated", "staging", "online"]
+        .iter()
+        .map(|name| app.join(name))
+        .collect();
+    if cfg!(target_os = "linux") {
+        dirs.extend(dirs::data_dir().map(|data| data.join("Trash")));
+    }
+    dirs
+}
+
+fn font_files(root: &Path, private: &[PathBuf], keep_going: impl Fn() -> bool) -> Vec<walkdir::DirEntry> {
+    WalkDir::new(root)
+        .follow_links(true)
+        .into_iter()
+        .filter_entry(|e| {
+            e.depth() == 0
+                || !e.file_type().is_dir()
+                || !(is_trash_name(&e.file_name().to_string_lossy()) || private.iter().any(|p| p == e.path()))
+        })
+        .take_while(|_| keep_going())
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_type().is_file() && parser::is_font_file(e.path()))
+        .collect()
+}
+
+pub fn scan_all(app: &tauri::AppHandle, extra: &[String], managed: &Path, turn: u64) -> Option<Vec<FontFace>> {
     let alias_dir = managed_font_dir();
     let watched: Vec<PathBuf> = extra.iter().filter_map(|d| std::fs::canonicalize(d).ok()).collect();
+    let private = private_dirs();
     let files: Vec<(PathBuf, FontSource)> = all_dirs(extra)
         .into_iter()
         .flat_map(|(dir, source)| {
             let alias_dir = &alias_dir;
             let watched = &watched;
-            WalkDir::new(dir)
-                .follow_links(true)
+            font_files(&dir, &private, || is_current(turn))
                 .into_iter()
-                .filter_map(|e| e.ok())
-                .filter(|e| e.file_type().is_file())
                 .filter(move |e| !(e.path_is_symlink() && is_watched_alias(e.path(), alias_dir, watched)))
                 .map(move |e| (e.into_path(), source))
-                .filter(|(p, _)| parser::is_font_file(p))
-                .collect::<Vec<_>>()
         })
         .collect();
 
     let total = files.len();
     let mut faces = Vec::with_capacity(total);
     for (done, (path, base_source)) in files.into_iter().enumerate() {
+        if !is_current(turn) {
+            return None;
+        }
         let source = classify(&path, base_source, managed);
         faces.extend(parser::parse_font_file(&path, source));
         if done % 25 == 0 || done + 1 == total {
@@ -124,7 +167,7 @@ pub fn scan_all(app: &tauri::AppHandle, extra: &[String], managed: &Path) -> Vec
 
     faces.sort_by(|a, b| a.id.cmp(&b.id));
     faces.dedup_by(|a, b| a.id == b.id);
-    faces
+    is_current(turn).then_some(faces)
 }
 
 pub fn merge_linked(mut faces: Vec<FontFace>, linked: &HashSet<String>) -> Vec<FontFace> {
@@ -187,6 +230,33 @@ mod tests {
         assert!(!is_alias_of(&unrelated, &targets));
 
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn trash_folders_are_left_out_of_a_scan() {
+        let tmp = std::env::temp_dir().join(format!("zfm-scan-trash-{}", std::process::id()));
+        let private = tmp.join("data/Trash");
+        for dir in ["sub", ".Trash-1000/files", "$RECYCLE.BIN/S-1", "#recycle", "data/Trash"] {
+            std::fs::create_dir_all(tmp.join(dir)).unwrap();
+            std::fs::write(tmp.join(dir).join("A.ttf"), b"font").unwrap();
+        }
+        std::os::unix::fs::symlink(&tmp, tmp.join("sub/loop")).unwrap();
+        let found = |root: &Path| -> Vec<PathBuf> {
+            font_files(root, std::slice::from_ref(&private), || true).into_iter().map(|e| e.into_path()).collect()
+        };
+        assert_eq!(found(&tmp), [tmp.join("sub/A.ttf")]);
+        assert_eq!(found(&tmp.join("#recycle")), [tmp.join("#recycle/A.ttf")]);
+        assert!(font_files(&tmp, &[], || false).is_empty());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_new_scan_replaces_the_running_one() {
+        let first = next_turn();
+        assert!(is_current(first));
+        let second = next_turn();
+        assert!(!is_current(first));
+        assert!(is_current(second));
     }
 
     #[test]

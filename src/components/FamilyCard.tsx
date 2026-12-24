@@ -12,6 +12,7 @@ import { activeConflictsFor, conflictsFor, SIZES, useFontStore, type Family } fr
 import { playStar } from "../lib/sound";
 import { formatLabel, previewText, styleGroups, type StyleGroup } from "../lib/familyState";
 import { useT } from "../lib/i18n";
+import { useInstalledTitle } from "../lib/useInstalledTitle";
 import { SelectBox } from "./SelectBox";
 
 export function FormatBadge({
@@ -130,6 +131,7 @@ function FacePreview({
 
 export const FamilyCard = memo(function FamilyCard({ family }: { family: Family }) {
   const t = useT();
+  const installedTitle = useInstalledTitle();
   const sampleText = useFontStore((s) => s.sampleText);
   const previewUppercase = useFontStore((s) => s.previewUppercase);
   const sizeIndex = useFontStore((s) => s.sizeIndex);
@@ -166,6 +168,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
     <motion.article
       className={`family-card ${selected ? "card-selected" : ""}`}
       data-family={family.name}
+      title={installedTitle(family.installedAt)}
       tabIndex={0}
       role="button"
       aria-label={family.name}

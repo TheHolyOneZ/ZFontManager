@@ -67,24 +67,89 @@ fn numbered(name: &OsStr, n: u32) -> std::ffi::OsString {
     out
 }
 
-fn place(dir: &Path, name: &OsStr, source: &Path, taken: &mut HashSet<String>) -> (PathBuf, bool) {
+enum Spot {
+    Free(PathBuf),
+    AlreadyThere,
+    Repeat,
+}
+
+fn place(dir: &Path, name: &OsStr, source: &Path, taken: &mut HashSet<String>) -> Spot {
     let mut n = 1;
     loop {
         let candidate = if n == 1 { name.to_os_string() } else { numbered(name, n) };
         let key = candidate.to_string_lossy().to_lowercase();
         let target = dir.join(&candidate);
-        if !taken.contains(&key) {
-            if !target.exists() {
-                taken.insert(key);
-                return (target, true);
+        if !target.exists() {
+            if taken.insert(key) {
+                return Spot::Free(target);
             }
-            if same_bytes(source, &target) {
-                taken.insert(key);
-                return (target, false);
-            }
+        } else if same_bytes(source, &target) {
+            return if taken.insert(key) { Spot::AlreadyThere } else { Spot::Repeat };
         }
         n += 1;
     }
+}
+
+fn copy_files(dir: &Path, files: &[GroupFile], failed: &mut Vec<String>) -> u32 {
+    let mut taken: HashSet<String> = HashSet::new();
+    let mut seen: HashSet<&str> = HashSet::new();
+    let mut copied = 0;
+    for file in files {
+        if !seen.insert(file.path.as_str()) {
+            continue;
+        }
+        let logical = Path::new(&file.path);
+        let source = file.read_from.as_deref().map(Path::new).unwrap_or(logical);
+        let Some(file_name) = logical.file_name() else {
+            failed.push(file.path.clone());
+            continue;
+        };
+        match place(dir, file_name, source, &mut taken) {
+            Spot::Free(target) => {
+                if let Err(e) = fs::copy(source, &target) {
+                    failed.push(format!("{}: {e}", file.path));
+                    continue;
+                }
+            }
+            Spot::AlreadyThere => {}
+            Spot::Repeat => continue,
+        }
+        copied += 1;
+    }
+    copied
+}
+
+pub fn same_file(a: &Path, b: &Path) -> bool {
+    matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(x), Ok(y)) if x == y)
+}
+
+pub fn export_file(source: &Path, dest: &Path) -> Result<(), String> {
+    if same_file(source, dest) {
+        return Ok(());
+    }
+    fs::copy(source, dest).map(|_| ()).map_err(|e| e.to_string())
+}
+
+pub fn export_flat(dest: &Path, files: &[GroupFile]) -> Result<Report, String> {
+    if !dest.is_dir() {
+        return Err("destination is not a directory".into());
+    }
+    let mut report = Report {
+        folder: dest.to_string_lossy().into_owned(),
+        ..Report::default()
+    };
+    report.files = copy_files(dest, files, &mut report.failed);
+    Ok(report)
+}
+
+pub fn is_inside(dest: &Path, roots: &[PathBuf]) -> bool {
+    let Ok(dest) = fs::canonicalize(dest) else {
+        return false;
+    };
+    roots
+        .iter()
+        .filter_map(|root| fs::canonicalize(root).ok())
+        .any(|root| dest.starts_with(root))
 }
 
 pub fn export(dest: &Path, collection: &str, groups: &[Group]) -> Result<Report, String> {
@@ -112,28 +177,7 @@ pub fn export(dest: &Path, collection: &str, groups: &[Group]) -> Result<Report,
             report.failed.push(format!("{}: {e}", group.name));
             continue;
         }
-        let mut taken: HashSet<String> = HashSet::new();
-        let mut copied = 0;
-        let mut seen: HashSet<&str> = HashSet::new();
-        for file in &group.files {
-            if !seen.insert(file.path.as_str()) {
-                continue;
-            }
-            let logical = Path::new(&file.path);
-            let source = file.read_from.as_deref().map(Path::new).unwrap_or(logical);
-            let Some(file_name) = logical.file_name() else {
-                report.failed.push(file.path.clone());
-                continue;
-            };
-            let (target, needs_copy) = place(&dir, file_name, source, &mut taken);
-            if needs_copy {
-                if let Err(e) = fs::copy(source, &target) {
-                    report.failed.push(format!("{}: {e}", file.path));
-                    continue;
-                }
-            }
-            copied += 1;
-        }
+        let copied = copy_files(&dir, &group.files, &mut report.failed);
         if copied > 0 {
             report.families += 1;
             report.files += copied;
@@ -245,6 +289,80 @@ mod tests {
         assert_eq!(report.files, 1);
         assert_eq!(report.failed.len(), 1);
         assert!(export(&tmp.join("nope"), "C", &groups).is_err());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn exporting_again_into_the_source_folder_adds_nothing() {
+        let tmp = temp("again");
+        let fonts = tmp.join("Fonts");
+        fs::create_dir_all(&fonts).unwrap();
+        fs::write(fonts.join("A.ttf"), b"aaaa").unwrap();
+        fs::write(fonts.join("B.ttf"), b"bbbb").unwrap();
+        let all = || -> Vec<PathBuf> {
+            walkdir::WalkDir::new(&fonts)
+                .sort_by_file_name()
+                .into_iter()
+                .filter_map(|e| e.ok())
+                .filter(|e| e.file_type().is_file())
+                .map(|e| e.into_path())
+                .collect()
+        };
+        for _ in 0..3 {
+            let files = all().iter().map(|p| file(p)).collect();
+            let report = export(&fonts, "Fonts", &[Group { name: "A".into(), files }]).unwrap();
+            assert_eq!(report.files, 2);
+            assert_eq!(all().len(), 4);
+        }
+        assert_eq!(fs::read(fonts.join("A.ttf")).unwrap(), b"aaaa");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn exporting_a_font_onto_itself_keeps_it() {
+        let tmp = temp("self");
+        let font = tmp.join("A.ttf");
+        fs::write(&font, b"font").unwrap();
+        let report = export_flat(&tmp, &[file(&font)]).unwrap();
+        assert_eq!((report.files, report.failed.len()), (1, 0));
+        export_file(&font, &font).unwrap();
+        assert_eq!(fs::read(&font).unwrap(), b"font");
+        assert_eq!(fs::read_dir(&tmp).unwrap().count(), 1);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn flat_export_never_replaces_another_font() {
+        let tmp = temp("flat");
+        let out = tmp.join("out");
+        fs::create_dir_all(&out).unwrap();
+        let font = tmp.join("A.ttf");
+        fs::write(&font, b"new").unwrap();
+        fs::write(out.join("A.ttf"), b"old").unwrap();
+        let gone = tmp.join("Gone.ttf");
+        let parked = GroupFile {
+            path: tmp.join("Off.ttf").to_string_lossy().into_owned(),
+            read_from: Some(font.to_string_lossy().into_owned()),
+        };
+        let report = export_flat(&out, &[file(&gone), file(&font), parked]).unwrap();
+        assert_eq!((report.files, report.failed.len()), (2, 1));
+        assert_eq!(fs::read(out.join("A.ttf")).unwrap(), b"old");
+        assert_eq!(fs::read(out.join("A (2).ttf")).unwrap(), b"new");
+        assert_eq!(fs::read(out.join("Off.ttf")).unwrap(), b"new");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn knows_when_a_folder_is_inside_a_watched_one() {
+        let tmp = temp("inside");
+        let watched = tmp.join("Fonts");
+        fs::create_dir_all(watched.join("sub")).unwrap();
+        fs::create_dir_all(tmp.join("Fonts2")).unwrap();
+        let roots = [watched.clone(), tmp.join("missing")];
+        assert!(is_inside(&watched, &roots));
+        assert!(is_inside(&watched.join("sub"), &roots));
+        assert!(!is_inside(&tmp.join("Fonts2"), &roots));
+        assert!(!is_inside(&tmp, &roots));
         let _ = fs::remove_dir_all(&tmp);
     }
 }

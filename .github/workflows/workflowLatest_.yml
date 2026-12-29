@@ -306,48 +306,34 @@ jobs:
     runs-on: ubuntu-22.04
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Read app version
-        id: meta
+      - name: Release text
         run: |
-          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building draft for v$VERSION"
-
-      - name: Refuse to touch an already-published release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          PUBLISHED=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-            --jq "[.[] | select(.tag_name==\"$TAG\" and .draft==false)] | length")
-          if [ "$PUBLISHED" != "0" ]; then
-            echo "::error::A published release $TAG already exists."
+          version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          echo "TAG=v$version" >> "$GITHUB_ENV"
+          awk -v v="[$version]" '$1 == "##" { on = ($2 == v); next } on' CHANGELOG.md > body.md
+          if ! grep -q '[^[:space:]]' body.md; then
+            echo "::error::CHANGELOG.md has no section for $version."
             exit 1
           fi
-
-      - name: Remove any previous draft for this tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          for ID in $(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-            --jq ".[] | select(.tag_name==\"$TAG\" and .draft==true) | .id"); do
-            echo "Deleting stale draft release $ID"
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$ID"
-          done
+          {
+            echo
+            echo "**Downloads:** Windows: \`-setup.exe\` or \`.msi\`, without installing: \`-portable.zip\` · macOS Apple Silicon: \`aarch64.dmg\` · macOS Intel: \`x64.dmg\` · Debian, Ubuntu, Mint: \`.deb\` · Fedora, openSUSE: \`.rpm\` · any other Linux: \`.AppImage\`"
+          } >> body.md
+          cat body.md
 
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
           path: dist
 
-      - name: Flatten installers into release/
+      - name: Collect installers and checksums
         run: |
           mkdir -p release
           find dist -type f \( \
@@ -359,15 +345,45 @@ jobs:
             -name '*.rpm' -o \
             -name '*-portable.zip' \
           \) -exec cp {} release/ \;
-          echo "=== release/ ==="
-          ls -lah release/
-          test -n "$(ls -A release)" || { echo "::error::No installers found"; exit 1; }
+          for kind in setup.exe .msi portable.zip aarch64.dmg x64.dmg .AppImage .deb .rpm; do
+            ls release/*"$kind" > /dev/null || { echo "::error::No $kind file was built"; exit 1; }
+          done
+          cd release
+          sha256sum * > ../SHA256SUMS.txt
+          mv ../SHA256SUMS.txt .
+          cat SHA256SUMS.txt
 
-      - name: Create draft release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: ZFontManager ${{ steps.meta.outputs.tag }}
-          draft: true
-          prerelease: false
-          files: release/*
+      - name: Remove older drafts for this version
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" |
+          while read -r id; do
+            echo "Deleting draft $id"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
+
+      - name: Point an existing tag at this commit
+        run: |
+          old="$(git ls-remote origin "refs/tags/$TAG" | cut -f1)"
+          if [ -z "$old" ]; then
+            echo "$TAG does not exist yet, publishing the draft creates it."
+          elif [ "$old" = "$GITHUB_SHA" ]; then
+            echo "$TAG already points at $GITHUB_SHA"
+          else
+            echo "Moving $TAG from $old to $GITHUB_SHA"
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true > /dev/null ||
+              echo "::warning::Could not move $TAG, it still points at $old."
+          fi
+
+      - name: Create the draft
+        run: |
+          id="$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" -f name="ZFontManager $TAG" \
+            -F body=@body.md -F draft=true --jq .id)"
+          for file in release/*; do
+            name="$(basename "$file")"
+            echo "Uploading $name"
+            gh api -X POST -H "Content-Type: application/octet-stream" --input "$file" \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=$name" > /dev/null
+          done
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq '.html_url, (.assets[].name)'

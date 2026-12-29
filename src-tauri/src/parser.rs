@@ -148,6 +148,7 @@ fn parse_face(
     path: &Path,
     format: FontFormat,
     file_size: u64,
+    file_key: Option<String>,
     created_at: Option<u64>,
     source: FontSource,
 ) -> Option<FontFace> {
@@ -202,6 +203,7 @@ fn parse_face(
         features,
         glyph_count: face.number_of_glyphs(),
         file_size,
+        file_key,
         created_at,
         source,
         installable: installable(format),
@@ -255,6 +257,7 @@ pub fn parse_font_file(path: &Path, source: FontSource) -> Vec<FontFace> {
     };
     let file_size = raw.len() as u64;
     let created_at = created_millis(path);
+    let file_key = crate::duplicates::file_key(path);
     let format = detect_format(&raw, path);
     let decoded = if is_web_format(format) { to_sfnt(raw) } else { Some(raw) };
 
@@ -282,6 +285,7 @@ pub fn parse_font_file(path: &Path, source: FontSource) -> Vec<FontFace> {
             features: Vec::new(),
             glyph_count: 0,
             file_size,
+            file_key,
             created_at,
             source,
             installable: installable(format),
@@ -292,7 +296,7 @@ pub fn parse_font_file(path: &Path, source: FontSource) -> Vec<FontFace> {
 
     let count = ttf_parser::fonts_in_collection(&data).unwrap_or(1);
     (0..count)
-        .filter_map(|i| parse_face(&data, i, path, format, file_size, created_at, source))
+        .filter_map(|i| parse_face(&data, i, path, format, file_size, file_key.clone(), created_at, source))
         .collect()
 }
 

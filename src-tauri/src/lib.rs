@@ -5,6 +5,7 @@ mod aliases;
 mod affinity;
 mod covers;
 mod diag;
+mod duplicates;
 mod editors;
 mod export;
 mod font_types;
@@ -143,6 +144,50 @@ async fn install_fonts(
         face.active = auto;
     }
     Ok(result)
+}
+
+fn source_of(state: &store::AppState, path: &str) -> duplicates::Source {
+    duplicates::Source {
+        path: path.to_string(),
+        read_from: state.parked.get(path).map_or_else(|| path.into(), std::path::PathBuf::from),
+        in_place: state.linked.contains(path),
+    }
+}
+
+#[tauri::command]
+async fn check_duplicates(store: State<'_, Store>, paths: Vec<String>) -> Result<Vec<duplicates::FileCheck>, String> {
+    let sources: Vec<duplicates::Source> = {
+        let state = store.0.lock().map_err(|e| e.to_string())?;
+        paths.iter().map(|p| source_of(&state, p)).collect()
+    };
+    tauri::async_runtime::spawn_blocking(move || duplicates::check(&sources))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn uninstall_duplicate(
+    store: State<'_, Store>,
+    path: String,
+    family: String,
+    keep: Vec<String>,
+    sha256: String,
+) -> Result<TrashEntry, String> {
+    let (remove, keep) = {
+        let state = store.0.lock().map_err(|e| e.to_string())?;
+        let keep: Vec<std::path::PathBuf> = keep.iter().map(|p| source_of(&state, p).read_from).collect();
+        (source_of(&state, &path).read_from, keep)
+    };
+    let original = std::path::PathBuf::from(&path);
+    tauri::async_runtime::spawn_blocking(move || {
+        if scanner::is_system_font(&original) {
+            return Err("system fonts are protected, nothing was deleted".to_string());
+        }
+        duplicates::verify(&remove, &keep, &sha256)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    uninstall_font(store, path, family)
 }
 
 #[tauri::command]
@@ -1297,6 +1342,8 @@ pub fn run() {
             set_fonts_active_session,
             install_fonts,
             uninstall_font,
+            check_duplicates,
+            uninstall_duplicate,
             list_trash,
             affinity_connection,
             affinity_link,

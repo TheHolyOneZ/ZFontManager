@@ -5,14 +5,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { panelExit, spring, springSoft } from "../design/springs";
 import { useFontCss, formatBytes, pathBasename } from "../lib/fontLoader";
-import { familiesFor, conflictsFor, activeConflictsFor, useFontStore, GLYPH_SIZE_DEFAULT, GLYPH_SIZE_MAX, GLYPH_SIZE_MIN } from "../state/fontStore";
-import { ipc, type FontFace, type VariationAxis } from "../lib/ipc";
+import { familiesFor, aliasesFor, conflictsFor, activeConflictsFor, useFontStore, GLYPH_SIZE_DEFAULT, GLYPH_SIZE_MAX, GLYPH_SIZE_MIN } from "../state/fontStore";
+import { ipc, type FileCheck, type FontFace, type VariationAxis } from "../lib/ipc";
+import { fontCopies, removal, type CopyState, type FontConflict, type FontCopy } from "../lib/conflicts";
 import { previewText, styleGroups, type StyleGroup } from "../lib/familyState";
 import { toast } from "../design/primitives/Toast";
 import { FormatBadge } from "./FamilyCard";
 import { InkLine } from "./InkLine";
 import { useInkPadding } from "../lib/inkFit";
 import { exportFace, exportFamily, openInStudio } from "../lib/menus";
+import { confirm } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { classifyLicense } from "../lib/license";
 import { playStar, playTag } from "../lib/sound";
@@ -549,17 +551,79 @@ function TagEditor({ family, tags }: { family: string; tags: string[] }) {
   );
 }
 
-function ConflictFileCard({ path }: { path: string }) {
+function useFileChecks(conflicts: FontConflict[], fonts: FontFace[]): Map<string, FileCheck> | null | "failed" {
+  const [checks, setChecks] = useState<Map<string, FileCheck> | null | "failed">(null);
+  const paths = [...new Set(conflicts.flatMap((c) => c.paths))].sort();
+  const key = paths.join("\n");
+  useEffect(() => {
+    if (key === "") return;
+    let stale = false;
+    ipc
+      .checkDuplicates(key.split("\n"))
+      .then((list) => {
+        if (!stale) setChecks(new Map(list.map((c) => [c.path, c])));
+      })
+      .catch(() => {
+        if (!stale) setChecks("failed");
+      });
+    return () => {
+      stale = true;
+    };
+  }, [key, fonts]);
+  return checks;
+}
+
+function ConflictSection({ conflicts, kind }: { conflicts: FontConflict[]; kind: "conflict" | "duplicate" | "alias" }) {
   const t = useT();
   const fonts = useFontStore((s) => s.fonts);
-  const setFontFileActive = useFontStore((s) => s.setFontFileActive);
+  const checks = useFileChecks(conflicts, fonts);
+  const live = kind === "conflict";
+
+  return (
+    <motion.section
+      className={`conflict-section${live ? "" : " conflict-section-calm"}`}
+      variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: spring } }}
+    >
+      <div className="conflict-title">
+        {live ? <AlertTriangle size={13} strokeWidth={1.5} /> : <Copy size={13} strokeWidth={1.5} />}
+        {t(`detail.${kind}Title`)}
+      </div>
+      <p className="conflict-sub">{t(`detail.${kind}Body`)}</p>
+      {conflicts.map((c) => (
+        <div key={c.key} className="conflict-group">
+          <span className="conflict-key detail-mono">{c.key}</span>
+          {fontCopies(c.paths, checks).map((copy) => (
+            <ConflictFileCard key={copy.path} copy={copy} />
+          ))}
+        </div>
+      ))}
+    </motion.section>
+  );
+}
+
+const COPY_LABEL: Partial<Record<CopyState, TKey>> = {
+  checking: "detail.copyChecking",
+  duplicate: "detail.copyExact",
+  different: "detail.copyDifferent",
+};
+
+function ConflictFileCard({ copy }: { copy: FontCopy }) {
+  const t = useT();
+  const { path } = copy;
+  const fonts = useFontStore((s) => s.fonts);
+  const setFontFilesActive = useFontStore((s) => s.setFontFilesActive);
   const uninstallFontFile = useFontStore((s) => s.uninstallFontFile);
+  const names = [path, ...copy.aliases];
   const faces = fonts.filter((f) => f.path === path);
+  const everyFace = fonts.filter((f) => names.includes(f.path));
   const rep = faces[0] ?? null;
-  const isSystem = faces.length === 0 || faces.some((f) => f.source === "system");
-  const isActive = faces.some((f) => f.active);
-  const canToggle = !isSystem && faces.some((f) => f.deactivatable);
+  const isSystem = faces.length === 0 || everyFace.some((f) => f.source === "system");
+  const isActive = everyFace.some((f) => f.active);
+  const canToggle = !isSystem && everyFace.some((f) => f.deactivatable);
   const styles = [...new Set(faces.map((f) => f.style))].join(", ");
+  const action = removal(copy, isSystem);
+  const stateLabel = COPY_LABEL[copy.state];
+  const size = copy.size ?? rep?.fileSize ?? null;
   const sourceLabel =
     rep?.source === "system"
       ? t("detail.systemFont")
@@ -568,6 +632,22 @@ function ConflictFileCard({ path }: { path: string }) {
         : rep?.source === "user"
           ? t("detail.sourceUser")
           : null;
+
+  const deleteCopy = async () => {
+    if (!copy.sha256) return;
+    const staysOff = isActive && !fonts.some((f) => copy.twins.includes(f.path) && f.active);
+    const body = t(copy.inPlace ? "detail.deleteCopyInPlace" : "detail.deleteCopyBody", {
+      path,
+      kept: copy.twins.join("\n"),
+    });
+    const goOn = await confirm(staysOff ? `${body}\n\n${t("detail.deleteCopyOff")}` : body, {
+      title: t("detail.deleteCopyTitle"),
+      kind: "warning",
+      okLabel: t(copy.inPlace ? "detail.removeCopy" : "detail.conflictTrash"),
+      cancelLabel: t("bulk.cancel"),
+    });
+    if (goOn) await uninstallFontFile(path, { keep: copy.twins, sha256: copy.sha256 });
+  };
 
   return (
     <div className="conflict-file">
@@ -588,34 +668,45 @@ function ConflictFileCard({ path }: { path: string }) {
             {styles ? ` — ${styles}` : ""}
           </span>
         )}
-        {sourceLabel && (
-          <span className="conflict-file-badges">
-            <span className="conflict-badge-src">{sourceLabel}</span>
-          </span>
-        )}
+        <span className="conflict-file-badges">
+          {stateLabel && (
+            <span className={`conflict-badge-src${copy.state === "duplicate" ? " conflict-badge-exact" : ""}`}>
+              {t(stateLabel)}
+            </span>
+          )}
+          {sourceLabel && <span className="conflict-badge-src">{sourceLabel}</span>}
+          {size !== null && <span className="conflict-badge-src">{formatBytes(size)}</span>}
+        </span>
       </div>
       <span className="conflict-file-path detail-mono">{path}</span>
+      {copy.aliases.map((alias) => (
+        <span key={alias} className="conflict-file-path detail-mono">
+          {t("detail.alsoListedAs", { path: alias })}
+        </span>
+      ))}
+      {copy.sha256 && <span className="conflict-file-path detail-mono">SHA-256 {copy.sha256}</span>}
+      {copy.state === "failed" && <span className="conflict-system-note">{t("detail.copyFailed")}</span>}
       {isSystem ? (
         <span className="conflict-system-note">{t("detail.conflictSystemProtected")}</span>
       ) : (
-        <>
-          <div className="conflict-file-row">
-            <span className="activate-label">{t(isActive ? "detail.active" : "detail.inactive")}</span>
-            <PillToggle
-              on={isActive}
-              disabled={!canToggle}
-              onChange={(on) => void setFontFileActive(path, on)}
-              label={t(isActive ? "card.deactivate" : "card.activate", { name: pathBasename(path) })}
-            />
+        <div className="conflict-file-row">
+          <span className="activate-label">{t(isActive ? "detail.active" : "detail.inactive")}</span>
+          <PillToggle
+            on={isActive}
+            disabled={!canToggle}
+            onChange={(on) => void setFontFilesActive(names, on)}
+            label={t(isActive ? "card.deactivate" : "card.activate", { name: pathBasename(path) })}
+          />
+          {action && (
             <button
               className="conflict-btn conflict-btn-trash"
-              onClick={() => void uninstallFontFile(path)}
+              onClick={() => void (action === "duplicate" ? deleteCopy() : uninstallFontFile(path))}
             >
               <Trash2 size={12} strokeWidth={1.5} />
-              {t("detail.conflictTrash")}
+              {t(action === "duplicate" ? "detail.deleteCopy" : "detail.conflictTrash")}
             </button>
-          </div>
-        </>
+          )}
+        </div>
       )}
     </div>
   );
@@ -706,6 +797,7 @@ export function DetailPanel() {
       : undefined;
   const favorite = family ? favorites.includes(family.name) : false;
   const conflicts = family ? conflictsFor(fonts).get(family.name) ?? [] : [];
+  const aliases = family ? aliasesFor(fonts).get(family.name) ?? [] : [];
   const liveConflict = family ? (activeConflictsFor(fonts).get(family.name) ?? []).length > 0 : false;
 
   const variation =
@@ -1021,24 +1113,14 @@ export function DetailPanel() {
             </motion.section>
 
             {conflicts.length > 0 && (
-              <motion.section
-                className={`conflict-section${liveConflict ? "" : " conflict-section-calm"}`}
-                variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: spring } }}
-              >
-                <div className="conflict-title">
-                  {liveConflict ? <AlertTriangle size={13} strokeWidth={1.5} /> : <Copy size={13} strokeWidth={1.5} />}
-                  {t(liveConflict ? "detail.conflictTitle" : "detail.duplicateTitle")}
-                </div>
-                <p className="conflict-sub">{t(liveConflict ? "detail.conflictBody" : "detail.duplicateBody")}</p>
-                {conflicts.map((c) => (
-                  <div key={c.key} className="conflict-group">
-                    <span className="conflict-key detail-mono">{c.key}</span>
-                    {c.paths.map((p) => (
-                      <ConflictFileCard key={p} path={p} />
-                    ))}
-                  </div>
-                ))}
-              </motion.section>
+              <ConflictSection
+                key={`names-${family.name}`}
+                conflicts={conflicts}
+                kind={liveConflict ? "conflict" : "duplicate"}
+              />
+            )}
+            {aliases.length > 0 && (
+              <ConflictSection key={`aliases-${family.name}`} conflicts={aliases} kind="alias" />
             )}
 
             <motion.section

@@ -3208,6 +3208,10 @@ h2.detail-title.copy-name {
   border: 1px solid var(--line-strong);
   color: var(--text-secondary);
 }
+.conflict-badge-exact {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--text-primary);
+}
 .conflict-file-row {
   display: flex;
   align-items: center;

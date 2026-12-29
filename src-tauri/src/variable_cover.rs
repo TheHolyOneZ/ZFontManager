@@ -206,6 +206,7 @@ mod tests {
             features: Vec::new(),
             glyph_count: 0,
             file_size: 0,
+            file_key: None,
             created_at: None,
             source: FontSource::Managed,
             installable: true,

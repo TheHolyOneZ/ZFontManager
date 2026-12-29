@@ -20,8 +20,10 @@ import {
   type TrashEntry,
 } from "../lib/ipc";
 import { matchAffinityFonts, type AffinityEvent } from "../lib/affinity";
-import { familyActivation, isWebFormat, pathsToToggle, sortFormats, styleGroups } from "../lib/familyState";
+import { familyActivation, pathsToToggle, sortFormats, styleGroups } from "../lib/familyState";
+import { sameNames, type FontConflict, type SameNames } from "../lib/conflicts";
 import { folderGroups, inFolder } from "../lib/folders";
+import { pathBasename } from "../lib/fontLoader";
 import { byInstallDate } from "../lib/installDate";
 import { editorPath } from "../lib/studio";
 import { toast } from "../design/primitives/Toast";
@@ -206,8 +208,8 @@ interface FontStore {
   setFamilyActive: (family: string, active: boolean) => Promise<void>;
   setStyleActive: (family: string, key: string, active: boolean) => Promise<void>;
   activateFamilySession: (family: string) => Promise<void>;
-  setFontFileActive: (path: string, active: boolean) => Promise<void>;
-  uninstallFontFile: (path: string) => Promise<void>;
+  setFontFilesActive: (paths: string[], active: boolean) => Promise<void>;
+  uninstallFontFile: (path: string, copy?: { keep: string[]; sha256: string }) => Promise<void>;
   installPaths: (paths: string[], mode: InstallMode, quiet?: boolean) => Promise<string[]>;
   installInto: (paths: string[], collection: string | null) => Promise<void>;
   uninstallFamily: (family: string) => Promise<void>;
@@ -727,8 +729,9 @@ export const useFontStore = create<FontStore>((set, get) => ({
     }
   },
 
-  setFontFileActive: async (path, active) => {
-    const faces = get().fonts.filter((f) => f.path === path);
+  setFontFilesActive: async (paths, active) => {
+    const files = new Set(paths);
+    const faces = get().fonts.filter((f) => files.has(f.path));
     if (faces.length === 0) return;
     if (faces.every((f) => f.source === "system")) {
       toast.error(t("toast.cantUninstallSystem"), t("toast.cantUninstallSystemSub"));
@@ -739,18 +742,18 @@ export const useFontStore = create<FontStore>((set, get) => ({
     const prevFonts = get().fonts;
     set({
       fonts: prevFonts.map((f) =>
-        f.path === path && f.deactivatable ? { ...f, active } : f,
+        files.has(f.path) && f.deactivatable ? { ...f, active } : f,
       ),
     });
     try {
-      await ipc.setFontsActive([path], active);
+      await ipc.setFontsActive([...new Set(targets.map((f) => f.path))], active);
     } catch (e) {
       set({ fonts: prevFonts });
       toast.error(t(active ? "toast.couldntActivate" : "toast.couldntDeactivate"), String(e));
     }
   },
 
-  uninstallFontFile: async (path) => {
+  uninstallFontFile: async (path, copy) => {
     const faces = get().fonts.filter((f) => f.path === path);
     if (faces.length === 0) return;
     if (faces.some((f) => f.source === "system")) {
@@ -758,8 +761,11 @@ export const useFontStore = create<FontStore>((set, get) => ({
       return;
     }
     const family = faces[0].family;
+    const name = copy ? pathBasename(path) : family;
     try {
-      const entry = await ipc.uninstallFont(path, family);
+      const entry = copy
+        ? await ipc.uninstallDuplicate(path, family, copy.keep, copy.sha256)
+        : await ipc.uninstallFont(path, family);
       const remaining = get().fonts.filter((f) => f.path !== path);
       const familyAlive = remaining.some((f) => f.family === family);
       set({
@@ -784,7 +790,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
           }
         }
       }
-      toast.success(t("toast.movedToTrash", { family }), t("toast.movedToTrashSub"), "trash", {
+      toast.success(t("toast.movedToTrash", { family: name }), t("toast.movedToTrashSub"), "trash", {
         label: t("toast.undo"),
         run: () => {
           void (async () => {
@@ -792,7 +798,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
               await ipc.restoreFromTrash(entry.id);
               set({ trash: await ipc.listTrash() });
               await get().rescan();
-              toast.success(t("toast.restoredFamily", { family }), undefined, "restore");
+              toast.success(t("toast.restoredFamily", { family: name }), undefined, "restore");
             } catch (e) {
               toast.error(t("toast.couldntRestore"), String(e));
             }
@@ -801,6 +807,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
       });
     } catch (e) {
       toast.error(t("toast.couldntMoveToTrash"), String(e));
+      if (copy) await get().rescan();
     }
   },
 
@@ -2138,11 +2145,6 @@ export function allTags(tags: Record<string, string[]>): Map<string, number> {
   return new Map([...m.entries()].sort((a, b) => a[0].localeCompare(b[0])));
 }
 
-export interface FontConflict {
-  key: string;
-  paths: string[];
-}
-
 const familyCache = new WeakMap<FontFace[], WeakMap<object, Map<string, Family>>>();
 
 export function familiesFor(
@@ -2162,7 +2164,7 @@ export function familiesFor(
   return result;
 }
 
-const conflictCache = new WeakMap<FontFace[], Map<string, FontConflict[]>>();
+const sameNamesCache = new WeakMap<FontFace[], SameNames>();
 
 const activeConflictCache = new WeakMap<FontFace[], Map<string, FontConflict[]>>();
 
@@ -2173,42 +2175,25 @@ function shortList(names: string[]): string {
 export function activeConflictsFor(fonts: FontFace[]): Map<string, FontConflict[]> {
   let cached = activeConflictCache.get(fonts);
   if (!cached) {
-    cached = computeConflicts(fonts.filter((f) => f.active));
+    cached = sameNames(fonts.filter((f) => f.active)).conflicts;
     activeConflictCache.set(fonts, cached);
   }
   return cached;
 }
 
-export function conflictsFor(fonts: FontFace[]): Map<string, FontConflict[]> {
-  let cached = conflictCache.get(fonts);
+function sameNamesFor(fonts: FontFace[]): SameNames {
+  let cached = sameNamesCache.get(fonts);
   if (!cached) {
-    cached = computeConflicts(fonts);
-    conflictCache.set(fonts, cached);
+    cached = sameNames(fonts);
+    sameNamesCache.set(fonts, cached);
   }
   return cached;
 }
 
-export function computeConflicts(fonts: FontFace[]): Map<string, FontConflict[]> {
-  const byKey = new Map<string, { paths: Set<string>; families: Set<string> }>();
-  for (const f of fonts) {
-    if (isWebFormat(f.format)) continue;
-    const key = f.postscriptName ?? `${f.family} ${f.style}`;
-    let entry = byKey.get(key);
-    if (!entry) {
-      entry = { paths: new Set(), families: new Set() };
-      byKey.set(key, entry);
-    }
-    entry.paths.add(f.path);
-    entry.families.add(f.family);
-  }
-  const out = new Map<string, FontConflict[]>();
-  for (const [key, { paths, families }] of byKey) {
-    if (paths.size < 2) continue;
-    for (const fam of families) {
-      const list = out.get(fam) ?? [];
-      list.push({ key, paths: [...paths] });
-      out.set(fam, list);
-    }
-  }
-  return out;
+export function conflictsFor(fonts: FontFace[]): Map<string, FontConflict[]> {
+  return sameNamesFor(fonts).conflicts;
+}
+
+export function aliasesFor(fonts: FontFace[]): Map<string, FontConflict[]> {
+  return sameNamesFor(fonts).aliases;
 }

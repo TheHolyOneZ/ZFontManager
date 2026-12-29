@@ -12,7 +12,7 @@ from one clean, fast, native app. Your fonts never leave your machine.
 <br>
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-7c3aed?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.21.2-5b21b6?style=flat-square)](https://zsync.eu/zfontmanager/)
+[![Version](https://img.shields.io/badge/Version-0.21.3-5b21b6?style=flat-square)](https://zsync.eu/zfontmanager/)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20·%20Windows%20·%20macOS-2d2a4a?style=flat-square)](#-platform-notes)
 [![Languages](https://img.shields.io/badge/Languages-10-4f46e5?style=flat-square)](#-translations)
 [![Built with Tauri](https://img.shields.io/badge/Built%20with-Tauri%20v2-24C8DB?style=flat-square)](https://tauri.app)
@@ -95,7 +95,7 @@ ZFontManager is the answer to both:
   Everything happens on your machine.
 
 > [!NOTE]
-> ZFontManager is currently at **version 0.21.2** — see the
+> ZFontManager is currently at **version 0.21.3** — see the
 > [changelog](CHANGELOG.md) for what's new. It's already very usable
 > day-to-day, but expect the occasional rough edge — and please
 > [report anything odd](https://github.com/TheHolyOneZ/ZFontManager/issues)!
@@ -399,11 +399,19 @@ change comes with a single undo that puts each font back exactly as it was.
 Install a font that clashes with one already in your library and ZFontManager
 says so instead of quietly picking a winner. The detail panel lists every file
 involved, tells you which copy is the active one, and lets you act on each
-file separately — keep it, remove it, or send it to the Trash. System fonts
-are marked as protected and can't be removed either way. As long as no more
-than one copy is switched on — the same font as both `.ttf` and `.otf`, say —
-nothing is wrong for other apps, and the panel says so calmly instead of
-warning.
+file separately. System fonts are marked as protected and can't be removed
+either way.
+
+ZFontManager also compares the files themselves. Copies with the same SHA-256
+are marked **Exact duplicate** and get a **Delete** button. Before anything
+moves to the Trash you see which file goes and which one stays, and both are
+checked again at that moment. Files with the same name but different content
+stay a name conflict. Several paths that lead to one file, through a symlink or
+a hard link, count as one file, so there is no warning and nothing to delete.
+
+As long as no more than one copy is switched on — the same font as both `.ttf`
+and `.otf`, say — nothing is wrong for other apps, and the panel says so calmly
+instead of warning.
 
 ### A trash can, not a shredder
 

@@ -4,6 +4,24 @@ All notable changes to ZFontManager are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.21.3] — 2026-12-29
+
+Cleaning up duplicate font files is safer and shows what really is a copy.
+
+### Added
+
+- **Delete exact duplicates.** The details panel compares files that claim the
+  same font and shows their size and SHA-256. Identical copies are marked
+  Exact duplicate and have a Delete button. It shows which file moves to the
+  Trash and which one stays, checks both again right before, and stops if one
+  of them changed. System fonts stay protected. (#62)
+
+### Fixed
+
+- **One file under several names is no longer a name conflict.** Symlinks, hard
+  links and linked font folders are recognized as the same file. They are
+  listed together, without a warning and without a delete button. (#62)
+
 ## [0.21.2] — 2026-12-24
 
 ### Added

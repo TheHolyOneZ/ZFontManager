@@ -5,6 +5,7 @@ use super::{
 use crate::font_types::FontSource;
 use crate::{net, parser};
 use serde::{Deserialize, Serialize};
+use crate::duplicates::sha256;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -294,20 +295,6 @@ pub async fn preview(client: &reqwest::Client, id: &str) -> Result<String, Strin
     Ok(dest.to_string_lossy().into_owned())
 }
 
-fn file_sha256(path: &Path) -> Option<String> {
-    let mut file = fs::File::open(path).ok()?;
-    let mut hasher = Sha256::new();
-    let mut buf = vec![0u8; 1 << 16];
-    loop {
-        let n = file.read(&mut buf).ok()?;
-        if n == 0 {
-            break;
-        }
-        hasher.update(&buf[..n]);
-    }
-    Some(format!("{:x}", hasher.finalize()))
-}
-
 fn emit(report: &(dyn Fn(DownloadProgress) + Send + Sync), id: &str, file: &str, done: u64, total: u64) {
     report(DownloadProgress {
         id: id.to_string(),
@@ -459,7 +446,7 @@ pub async fn download(
     let stage = stage_dir(id);
     fs::create_dir_all(&stage).map_err(|e| e.to_string())?;
     let archive = stage.join("archive.tar.xz");
-    if file_sha256(&archive).as_deref() != Some(fam.sha256.as_str()) {
+    if sha256(&archive).as_deref() != Some(fam.sha256.as_str()) {
         fetch_archive(report, client, &release, &fam, &archive).await?;
     }
     let fonts_dir = stage.join("fonts");
@@ -582,7 +569,7 @@ mod tests {
         names.sort();
         assert_eq!(names, ["HackNerdFont-Regular.ttf", "HackNerdFontMono-Regular.ttf"]);
         assert_eq!(out.licenses, vec![("LICENSE.md".to_string(), "licence text".to_string())]);
-        assert_eq!(file_sha256(&archive).map(|s| s.len()), Some(64));
+        assert_eq!(sha256(&archive).map(|s| s.len()), Some(64));
         let _ = fs::remove_dir_all(&tmp);
     }
 }

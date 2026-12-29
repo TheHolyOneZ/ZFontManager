@@ -77,6 +77,13 @@ pub fn seen_by_system(path: &Path) -> bool {
     font_dirs().iter().any(|(dir, _)| path.starts_with(dir))
 }
 
+pub fn is_system_font(path: &Path) -> bool {
+    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    font_dirs().iter().filter(|(_, source)| *source == FontSource::System).any(|(dir, _)| {
+        path.starts_with(dir) || real.starts_with(std::fs::canonicalize(dir).unwrap_or_else(|_| dir.clone()))
+    })
+}
+
 fn classify(path: &std::path::Path, base_source: FontSource, managed: &Path) -> FontSource {
     if base_source == FontSource::User && path.starts_with(managed) {
         FontSource::Managed

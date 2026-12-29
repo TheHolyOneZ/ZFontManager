@@ -34,11 +34,21 @@ export interface FontFace {
   features: string[];
   glyphCount: number;
   fileSize: number;
+  fileKey: string | null;
   createdAt: number | null;
   source: FontSource;
   installable: boolean;
   deactivatable: boolean;
   active: boolean;
+}
+
+export interface FileCheck {
+  path: string;
+  fileKey: string | null;
+  size: number | null;
+  sha256: string | null;
+  isLink: boolean;
+  inPlace: boolean;
 }
 
 export interface TrashEntry {
@@ -240,6 +250,9 @@ export const ipc = {
     invoke<InstallResult>("install_fonts", { paths, existing, mode }),
   uninstallFont: (path: string, family: string) =>
     invoke<TrashEntry>("uninstall_font", { path, family }),
+  checkDuplicates: (paths: string[]) => invoke<FileCheck[]>("check_duplicates", { paths }),
+  uninstallDuplicate: (path: string, family: string, keep: string[], sha256: string) =>
+    invoke<TrashEntry>("uninstall_duplicate", { path, family, keep, sha256 }),
   listTrash: () => invoke<TrashEntry[]>("list_trash"),
   restoreFromTrash: (entryId: string) => invoke<void>("restore_from_trash", { entryId }),
   deleteTrashEntry: (entryId: string) => invoke<void>("delete_trash_entry", { entryId }),

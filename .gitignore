@@ -18,9 +18,5 @@ Thumbs.db
 /release.txt
 /strip-comments.mjs
 /.local/
-/CLAUDE.md
-/AGENTS.md
-/.claude/
-/.cursor/
 /test-results/
 /playwright-report/

@@ -22,6 +22,12 @@ Cleaning up duplicate font files is safer and shows what really is a copy.
   links and linked font folders are recognized as the same file. They are
   listed together, without a warning and without a delete button. (#62)
 
+### Changed
+
+- There is no Intel Mac download for this version, because GitHub had no
+  machine free to build it. On an Intel Mac, stay on 0.21.2. The Apple Silicon
+  version does not run there.
+
 ## [0.21.2] — 2026-12-24
 
 ### Added

@@ -228,6 +228,8 @@
   "detail.deleteCopyBody": "ゴミ箱に移動:\n{path}\n\n残るファイル:\n{kept}",
   "detail.deleteCopyInPlace": "ライブラリから外れます（ファイル自体はディスクに残ります）:\n{path}\n\nライブラリに残るファイル:\n{kept}",
   "detail.deleteCopyOff": "残るコピーはオフになっています。オンにするまで、ほかのアプリはこのフォントを見つけられません。",
+  "detail.shownInPreview": "プレビューに表示中",
+  "detail.useForPreview": "プレビューに使う",
   "detail.glyphs": "グリフ",
   "detail.clickToCopy": "クリックでコピー",
   "detail.license": "ライセンス",

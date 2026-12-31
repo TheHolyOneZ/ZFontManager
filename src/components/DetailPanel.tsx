@@ -1,14 +1,14 @@
 import { AnimatePresence, motion } from "motion/react";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { AlertTriangle, Copy, Download, ExternalLink, FolderOpen, GripVertical, ImageOff, ImagePlus, PencilRuler, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
+import { AlertTriangle, Copy, Download, ExternalLink, Eye, FolderOpen, GripVertical, ImageOff, ImagePlus, PencilRuler, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { panelExit, spring, springSoft } from "../design/springs";
 import { useFontCss, formatBytes, pathBasename } from "../lib/fontLoader";
-import { familiesFor, aliasesFor, conflictsFor, activeConflictsFor, useFontStore, GLYPH_SIZE_DEFAULT, GLYPH_SIZE_MAX, GLYPH_SIZE_MIN } from "../state/fontStore";
+import { type Family, familiesFor, aliasesFor, conflictsFor, activeConflictsFor, useFontStore, GLYPH_SIZE_DEFAULT, GLYPH_SIZE_MAX, GLYPH_SIZE_MIN } from "../state/fontStore";
 import { ipc, type FileCheck, type FontFace, type VariationAxis } from "../lib/ipc";
 import { fontCopies, removal, type CopyState, type FontConflict, type FontCopy } from "../lib/conflicts";
-import { previewText, styleGroups, type StyleGroup } from "../lib/familyState";
+import { leadFace, previewText, styleGroups, styleKey, type StyleGroup } from "../lib/familyState";
 import { toast } from "../design/primitives/Toast";
 import { FormatBadge } from "./FamilyCard";
 import { InkLine } from "./InkLine";
@@ -573,9 +573,20 @@ function useFileChecks(conflicts: FontConflict[], fonts: FontFace[]): Map<string
   return checks;
 }
 
-function ConflictSection({ conflicts, kind }: { conflicts: FontConflict[]; kind: "conflict" | "duplicate" | "alias" }) {
+function ConflictSection({
+  conflicts,
+  kind,
+  family,
+  onPreview,
+}: {
+  conflicts: FontConflict[];
+  kind: "conflict" | "duplicate" | "alias";
+  family: Family;
+  onPreview?: (face: FontFace) => void;
+}) {
   const t = useT();
   const fonts = useFontStore((s) => s.fonts);
+  const setPreviewFile = useFontStore((s) => s.setPreviewFile);
   const checks = useFileChecks(conflicts, fonts);
   const live = kind === "conflict";
 
@@ -589,14 +600,36 @@ function ConflictSection({ conflicts, kind }: { conflicts: FontConflict[]; kind:
         {t(`detail.${kind}Title`)}
       </div>
       <p className="conflict-sub">{t(`detail.${kind}Body`)}</p>
-      {conflicts.map((c) => (
-        <div key={c.key} className="conflict-group">
-          <span className="conflict-key detail-mono">{c.key}</span>
-          {fontCopies(c.paths, checks).map((copy) => (
-            <ConflictFileCard key={copy.path} copy={copy} />
-          ))}
-        </div>
-      ))}
+      {conflicts.map((c) => {
+        const copies = fontCopies(c.paths, checks);
+        const candidates = family.faces.filter((f) => c.paths.includes(f.path));
+        const shown = candidates.length > 0 ? leadFace(candidates) : null;
+        const choice = new Set(candidates.map((f) => f.path)).size > 1 && copies.some((copy) => copy.state === "different");
+        return (
+          <div key={c.key} className="conflict-group">
+            <span className="conflict-key detail-mono">{c.key}</span>
+            {copies.map((copy) => {
+              const face = candidates.find((f) => f.path === copy.path);
+              const isShown = shown !== null && [copy.path, ...copy.aliases].includes(shown.path);
+              return (
+                <ConflictFileCard
+                  key={copy.path}
+                  copy={copy}
+                  shown={choice && isShown}
+                  onPreview={
+                    choice && face && !isShown
+                      ? () => {
+                          setPreviewFile(copy.path, c.paths);
+                          onPreview?.(face);
+                        }
+                      : undefined
+                  }
+                />
+              );
+            })}
+          </div>
+        );
+      })}
     </motion.section>
   );
 }
@@ -607,7 +640,7 @@ const COPY_LABEL: Partial<Record<CopyState, TKey>> = {
   different: "detail.copyDifferent",
 };
 
-function ConflictFileCard({ copy }: { copy: FontCopy }) {
+function ConflictFileCard({ copy, shown, onPreview }: { copy: FontCopy; shown: boolean; onPreview?: () => void }) {
   const t = useT();
   const { path } = copy;
   const fonts = useFontStore((s) => s.fonts);
@@ -669,6 +702,7 @@ function ConflictFileCard({ copy }: { copy: FontCopy }) {
           </span>
         )}
         <span className="conflict-file-badges">
+          {shown && <span className="conflict-badge-src conflict-badge-exact">{t("detail.shownInPreview")}</span>}
           {stateLabel && (
             <span className={`conflict-badge-src${copy.state === "duplicate" ? " conflict-badge-exact" : ""}`}>
               {t(stateLabel)}
@@ -685,6 +719,12 @@ function ConflictFileCard({ copy }: { copy: FontCopy }) {
         </span>
       ))}
       {copy.sha256 && <span className="conflict-file-path detail-mono">SHA-256 {copy.sha256}</span>}
+      {onPreview && (
+        <button className="conflict-btn conflict-btn-preview" onClick={onPreview}>
+          <Eye size={12} strokeWidth={1.5} />
+          {t("detail.useForPreview")}
+        </button>
+      )}
       {copy.state === "failed" && <span className="conflict-system-note">{t("detail.copyFailed")}</span>}
       {isSystem ? (
         <span className="conflict-system-note">{t("detail.conflictSystemProtected")}</span>
@@ -749,13 +789,13 @@ export function DetailPanel() {
     ? familiesFor(fonts, tags).get(selectedFamily) ?? null
     : null;
 
-  const [styleId, setStyleId] = useState<string | null>(null);
+  const [pickedStyle, setPickedStyle] = useState<string | null>(null);
   const [axisValues, setAxisValues] = useState<Record<string, number>>({});
 
   const [features, setFeatures] = useState<string[]>([]);
   const [featureOverrides, setFeatureOverrides] = useState<Record<string, boolean>>({});
   useEffect(() => {
-    setStyleId(null);
+    setPickedStyle(null);
     setAxisValues({});
     setFeatureOverrides({});
   }, [selectedFamily]);
@@ -764,10 +804,8 @@ export function DetailPanel() {
   const toggleFavorite = useFontStore((s) => s.toggleFavorite);
 
   const lead =
-    family?.faces.find((f) => f.id === styleId) ??
-    family?.faces.find((f) => f.style === "Regular") ??
-    family?.faces[0] ??
-    null;
+    (family && styleGroups(family.faces).find((g) => g.key === pickedStyle)?.lead) ??
+    (family ? leadFace(family.faces) : null);
   const { fontFamily } = useFontCss(lead);
   const text = previewText(sampleText, family?.name ?? "", previewUppercase);
   const heroInk = useInkPadding(fontFamily, "Aa", 56, 1, lead?.italic);
@@ -1105,7 +1143,7 @@ export function DetailPanel() {
                     group={group}
                     family={family.name}
                     selected={group.faces.some((f) => f.id === lead?.id)}
-                    onSelect={() => setStyleId(group.lead.id)}
+                    onSelect={() => setPickedStyle(group.key)}
                     synthesize={family.faces.filter((f) => f.path === group.lead.path).length > 1}
                   />
                 ))}
@@ -1117,10 +1155,12 @@ export function DetailPanel() {
                 key={`names-${family.name}`}
                 conflicts={conflicts}
                 kind={liveConflict ? "conflict" : "duplicate"}
+                family={family}
+                onPreview={(face) => setPickedStyle(styleKey(face))}
               />
             )}
             {aliases.length > 0 && (
-              <ConflictSection key={`aliases-${family.name}`} conflicts={aliases} kind="alias" />
+              <ConflictSection key={`aliases-${family.name}`} conflicts={aliases} kind="alias" family={family} />
             )}
 
             <motion.section

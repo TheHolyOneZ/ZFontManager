@@ -232,6 +232,8 @@
   "detail.deleteCopyBody": "Moves to the Trash:\n{path}\n\nStays:\n{kept}",
   "detail.deleteCopyInPlace": "Leaves your library, the file itself stays on disk:\n{path}\n\nStays in your library:\n{kept}",
   "detail.deleteCopyOff": "The copy that stays is switched off. Other apps won't find this font until you switch it on.",
+  "detail.shownInPreview": "Shown in preview",
+  "detail.useForPreview": "Use for preview",
   "detail.glyphs": "Glyphs",
   "detail.clickToCopy": "click to copy",
   "detail.license": "License",

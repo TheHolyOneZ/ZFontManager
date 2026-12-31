@@ -232,6 +232,8 @@
   "detail.deleteCopyBody": "移到回收站：\n{path}\n\n保留：\n{kept}",
   "detail.deleteCopyInPlace": "从字体库移除，文件本身仍保留在磁盘上：\n{path}\n\n保留在字体库中：\n{kept}",
   "detail.deleteCopyOff": "保留的副本处于关闭状态。在你开启它之前，其他应用找不到这款字体。",
+  "detail.shownInPreview": "预览中显示",
+  "detail.useForPreview": "用于预览",
   "detail.glyphs": "字形",
   "detail.clickToCopy": "点击复制",
   "detail.license": "许可",

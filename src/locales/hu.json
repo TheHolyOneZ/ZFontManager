@@ -232,6 +232,8 @@
   "detail.deleteCopyBody": "A lomtárba kerül:\n{path}\n\nMegmarad:\n{kept}",
   "detail.deleteCopyInPlace": "Kikerül a betűtípustárból, de a fájl a lemezen marad:\n{path}\n\nA betűtípustárban marad:\n{kept}",
   "detail.deleteCopyOff": "A megmaradó másolat ki van kapcsolva. A többi alkalmazás nem találja ezt a betűtípust, amíg be nem kapcsolod.",
+  "detail.shownInPreview": "Ez látható az előnézetben",
+  "detail.useForPreview": "Használat az előnézethez",
   "detail.glyphs": "Karakterjelek",
   "detail.clickToCopy": "kattints a másoláshoz",
   "detail.license": "Licenc",

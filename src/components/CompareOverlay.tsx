@@ -8,7 +8,7 @@ import { useFocusTrap } from "../lib/useFocusTrap";
 import { FormatBadge } from "./FamilyCard";
 import { InkLine } from "./InkLine";
 import { useInkPadding } from "../lib/inkFit";
-import { previewText } from "../lib/familyState";
+import { leadFace, previewText } from "../lib/familyState";
 import { useT } from "../lib/i18n";
 
 const COMPARE_SIZES = [14, 24, 40];
@@ -17,7 +17,7 @@ function CompareColumn({ family, onRemove }: { family: Family; onRemove: () => v
   const t = useT();
   const sampleText = useFontStore((s) => s.sampleText);
   const previewUppercase = useFontStore((s) => s.previewUppercase);
-  const lead = family.faces.find((f) => f.style === "Regular") ?? family.faces[0];
+  const lead = leadFace(family.faces);
   const { fontFamily } = useFontCss(lead);
   const text = previewText(sampleText, family.name, previewUppercase);
   const heroInk = useInkPadding(fontFamily, "Aa", 56, 1, lead.italic);

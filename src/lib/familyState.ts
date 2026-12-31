@@ -65,6 +65,21 @@ export function pathsToToggle(faces: FontFace[], active: boolean): string[] {
   return [...new Set(paths)];
 }
 
+export function leadFace(faces: FontFace[]): FontFace {
+  const regular = faces.filter((f) => f.style === "Regular");
+  const pool = regular.length > 0 ? regular : faces;
+  return pool.find((f) => f.preferred) ?? pool[0];
+}
+
+export function markPreferred(fonts: FontFace[], files: string[]): FontFace[] {
+  const wanted = new Set(files);
+  return fonts.map((f) => (Boolean(f.preferred) === wanted.has(f.path) ? f : { ...f, preferred: wanted.has(f.path) }));
+}
+
+export function pickPreviewFile(files: string[], path: string, rivals: string[]): string[] {
+  return [...files.filter((p) => p !== path && !rivals.includes(p)), path];
+}
+
 export function styleKey(face: FontFace): string {
   return `${face.weight}|${face.italic ? 1 : 0}|${face.style.trim().toLowerCase()}`;
 }
@@ -81,6 +96,7 @@ export function styleGroups(faces: FontFace[]): StyleGroup[] {
   for (const [key, list] of byKey) {
     const sorted = [...list].sort(
       (a, b) =>
+        Number(Boolean(b.preferred)) - Number(Boolean(a.preferred)) ||
         Number(b.installable !== false) - Number(a.installable !== false) ||
         (FORMAT_RANK[a.format] ?? 9) - (FORMAT_RANK[b.format] ?? 9),
     );

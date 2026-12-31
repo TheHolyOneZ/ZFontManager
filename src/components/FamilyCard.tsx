@@ -10,7 +10,7 @@ import { buildFamilyMenu } from "../lib/menus";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { activeConflictsFor, conflictsFor, SIZES, useFontStore, type Family } from "../state/fontStore";
 import { playStar } from "../lib/sound";
-import { formatLabel, previewText, styleGroups, type StyleGroup } from "../lib/familyState";
+import { formatLabel, leadFace, previewText, styleGroups, type StyleGroup } from "../lib/familyState";
 import { useT } from "../lib/i18n";
 import { useInstalledTitle } from "../lib/useInstalledTitle";
 import { SelectBox } from "./SelectBox";
@@ -157,7 +157,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
   useEffect(() => setExpanded(expandAll), [expandAll]);
 
   const size = SIZES[sizeIndex];
-  const lead = family.faces.find((f) => f.style === "Regular") ?? family.faces[0];
+  const lead = leadFace(family.faces);
   const { fontFamily, failed } = useFontCss(lead);
   const text = previewText(sampleText, family.name, previewUppercase);
   const ink = useInkPadding(fontFamily, text, size, 1.15, lead.italic);

@@ -232,6 +232,8 @@
   "detail.deleteCopyBody": "Kommt in den Papierkorb:\n{path}\n\nBleibt:\n{kept}",
   "detail.deleteCopyInPlace": "Verlässt deine Bibliothek, die Datei selbst bleibt auf der Festplatte:\n{path}\n\nBleibt in deiner Bibliothek:\n{kept}",
   "detail.deleteCopyOff": "Die verbleibende Kopie ist ausgeschaltet. Andere Apps finden diese Schrift erst wieder, wenn du sie einschaltest.",
+  "detail.shownInPreview": "In der Vorschau",
+  "detail.useForPreview": "Für Vorschau verwenden",
   "detail.glyphs": "Glyphen",
   "detail.clickToCopy": "klicken zum Kopieren",
   "detail.license": "Lizenz",

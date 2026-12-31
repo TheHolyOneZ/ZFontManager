@@ -20,7 +20,7 @@ import {
   type TrashEntry,
 } from "../lib/ipc";
 import { matchAffinityFonts, type AffinityEvent } from "../lib/affinity";
-import { familyActivation, pathsToToggle, sortFormats, styleGroups } from "../lib/familyState";
+import { familyActivation, leadFace, markPreferred, pickPreviewFile, pathsToToggle, sortFormats, styleGroups } from "../lib/familyState";
 import { sameNames, type FontConflict, type SameNames } from "../lib/conflicts";
 import { folderGroups, inFolder } from "../lib/folders";
 import { pathBasename } from "../lib/fontLoader";
@@ -181,6 +181,7 @@ interface FontStore {
   expandStyles: boolean;
   glyphSize: number;
   previewUppercase: boolean;
+  previewFiles: string[];
   sort: SortMode;
   search: string;
 
@@ -298,6 +299,7 @@ interface FontStore {
   setExpandStyles: (on: boolean) => void;
   setGlyphSize: (px: number) => void;
   setPreviewUppercase: (on: boolean) => void;
+  setPreviewFile: (path: string, rivals: string[]) => void;
   setSort: (s: SortMode) => void;
   setSearch: (s: string) => void;
   toggleClassFilter: (c: Classification) => void;
@@ -355,6 +357,7 @@ function persistPrefs(get: () => FontStore) {
       expandStyles: s.expandStyles,
       glyphSize: s.glyphSize,
       previewUppercase: s.previewUppercase,
+      previewFiles: s.previewFiles,
       sort: s.sort,
       panelWidth: s.panelWidth,
       motionPref: s.motionPref,
@@ -399,7 +402,16 @@ async function scan(turn: number): Promise<boolean> {
       ipc.listTrash(),
     ]);
     if (turn !== scanTurn) return finishLatest();
-    set({ fonts, tags, collections, favorites, notes, covers, trash, phase: "ready" });
+    set({
+      fonts: markPreferred(fonts, get().previewFiles),
+      tags,
+      collections,
+      favorites,
+      notes,
+      covers,
+      trash,
+      phase: "ready",
+    });
     const names = new Set(fonts.map((f) => f.family));
     const keptImported = get().lastImported.filter((n) => names.has(n));
     if (get().charFilter) set({ charMatches: null, charSearching: false });
@@ -488,6 +500,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   expandStyles: false,
   glyphSize: GLYPH_SIZE_DEFAULT,
   previewUppercase: false,
+  previewFiles: [],
   sort: "name",
   search: "",
   classFilter: [],
@@ -514,6 +527,9 @@ export const useFontStore = create<FontStore>((set, get) => ({
     });
     try {
       const prefs = (await ipc.getPrefs()) ?? {};
+      const previewFiles = Array.isArray(prefs.previewFiles)
+        ? (prefs.previewFiles as unknown[]).filter((n): n is string => typeof n === "string")
+        : [];
       set({
         sampleText: typeof prefs.sampleText === "string" ? prefs.sampleText : get().sampleText,
         sizeIndex: typeof prefs.sizeIndex === "number" ? prefs.sizeIndex : get().sizeIndex,
@@ -528,6 +544,8 @@ export const useFontStore = create<FontStore>((set, get) => ({
             ? clampGlyphSize(prefs.glyphSize)
             : GLYPH_SIZE_DEFAULT,
         previewUppercase: prefs.previewUppercase === true,
+        previewFiles,
+        fonts: markPreferred(get().fonts, previewFiles),
         sort: SORT_MODES.includes(prefs.sort as SortMode)
           ? (prefs.sort as SortMode)
           : "name",
@@ -1317,7 +1335,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
     const appName = t(`adobe.${app}`);
     const fam = familiesFor(get().fonts, get().tags).get(family);
     if (!fam) return;
-    const lead = fam.faces.find((f) => f.style === "Regular") ?? fam.faces[0];
+    const lead = leadFace(fam.faces);
     if (!lead.postscriptName) {
       toast.error(t("toast.noPostScriptName"), t("toast.noPostScriptNameSub", { app: appName }));
       return;
@@ -1783,6 +1801,11 @@ export const useFontStore = create<FontStore>((set, get) => ({
   },
   setPreviewUppercase: (previewUppercase) => {
     set({ previewUppercase });
+    persistPrefs(get);
+  },
+  setPreviewFile: (path, rivals) => {
+    const previewFiles = pickPreviewFile(get().previewFiles, path, rivals);
+    set({ previewFiles, fonts: markPreferred(get().fonts, previewFiles) });
     persistPrefs(get);
   },
   setSort: (sort) => {

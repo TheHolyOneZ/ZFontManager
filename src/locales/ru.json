@@ -240,6 +240,8 @@
   "detail.deleteCopyBody": "Переместится в корзину:\n{path}\n\nОстанется:\n{kept}",
   "detail.deleteCopyInPlace": "Исчезнет из библиотеки, но сам файл останется на диске:\n{path}\n\nОстанется в библиотеке:\n{kept}",
   "detail.deleteCopyOff": "Остающаяся копия выключена. Другие приложения не найдут этот шрифт, пока вы её не включите.",
+  "detail.shownInPreview": "Показан в предпросмотре",
+  "detail.useForPreview": "Показывать в предпросмотре",
   "detail.glyphs": "Глифы",
   "detail.clickToCopy": "нажмите, чтобы скопировать",
   "detail.license": "Лицензия",

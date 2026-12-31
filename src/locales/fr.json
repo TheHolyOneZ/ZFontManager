@@ -236,6 +236,8 @@
   "detail.deleteCopyBody": "Va à la corbeille :\n{path}\n\nReste :\n{kept}",
   "detail.deleteCopyInPlace": "Quitte votre bibliothèque, le fichier reste sur le disque :\n{path}\n\nReste dans votre bibliothèque :\n{kept}",
   "detail.deleteCopyOff": "La copie restante est désactivée. Les autres applications ne trouveront pas cette police tant que vous ne l’aurez pas activée.",
+  "detail.shownInPreview": "Affichée dans l’aperçu",
+  "detail.useForPreview": "Utiliser pour l’aperçu",
   "detail.glyphs": "Glyphes",
   "detail.clickToCopy": "cliquer pour copier",
   "detail.license": "Licence",

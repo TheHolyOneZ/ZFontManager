@@ -13,7 +13,7 @@ import { useT } from "../lib/i18n";
 import { useInstalledTitle } from "../lib/useInstalledTitle";
 import { SIZES, useFontStore, type Family } from "../state/fontStore";
 import { SelectBox } from "./SelectBox";
-import { previewText } from "../lib/familyState";
+import { leadFace, previewText } from "../lib/familyState";
 
 const MIN_TILE = 220;
 const GAP = 14;
@@ -42,7 +42,7 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
 
   useEffect(() => setBroken(false), [cover]);
 
-  const lead = family.faces.find((f) => f.style === "Regular") ?? family.faces[0];
+  const lead = leadFace(family.faces);
   const showImage = Boolean(cover) && !broken;
   const { fontFamily } = useFontCss(showImage ? null : lead);
   const text = previewText(sampleText, family.name, previewUppercase);

@@ -4,6 +4,25 @@ All notable changes to ZFontManager are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.21.4] — 2027-01-01
+
+You can choose which file a preview shows, and the Intel Mac download is back.
+
+### Added
+
+- **Choose the file for the preview.** When several files hold the same font
+  with different content, the details panel has a Use for preview button on
+  each one. The cards, the style list, Compare, the waterfall and Edit with…
+  then use that file. It doesn't change which file is switched on, and it is
+  remembered. (#63)
+
+### Changed
+
+- The Intel Mac download is back. Intel Macs can update from 0.21.2 straight
+  to this version.
+- The README explains how fonts reach PhotoCraft, VectorCraft and DesignCraft.
+  Their current versions pick up a font you switch on without a restart. (#19)
+
 ## [0.21.3] — 2026-12-29
 
 Cleaning up duplicate font files is safer and shows what really is a copy.

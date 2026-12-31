@@ -12,7 +12,7 @@ from one clean, fast, native app. Your fonts never leave your machine.
 <br>
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-7c3aed?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.21.3-5b21b6?style=flat-square)](https://zsync.eu/zfontmanager/)
+[![Version](https://img.shields.io/badge/Version-0.21.4-5b21b6?style=flat-square)](https://zsync.eu/zfontmanager/)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20·%20Windows%20·%20macOS-2d2a4a?style=flat-square)](#-platform-notes)
 [![Languages](https://img.shields.io/badge/Languages-10-4f46e5?style=flat-square)](#-translations)
 [![Built with Tauri](https://img.shields.io/badge/Built%20with-Tauri%20v2-24C8DB?style=flat-square)](https://tauri.app)
@@ -46,6 +46,7 @@ from one clean, fast, native app. Your fonts never leave your machine.
   - [Try a font before committing](#try-a-font-before-committing)
   - [Apply a font in Photoshop or Illustrator](#apply-a-font-in-photoshop-or-illustrator)
   - [Auto-activate for Affinity by Canva](#auto-activate-for-affinity-by-canva)
+  - [Fonts in PhotoCraft, VectorCraft and DesignCraft](#fonts-in-photocraft-vectorcraft-and-designcraft)
   - [Edit and test fonts with ZFontStudio](#edit-and-test-fonts-with-zfontstudio)
   - [Open a font in FontForge or another editor](#open-a-font-in-fontforge-or-another-editor)
   - [Browse and download free fonts](#browse-and-download-free-fonts)
@@ -95,7 +96,7 @@ ZFontManager is the answer to both:
   Everything happens on your machine.
 
 > [!NOTE]
-> ZFontManager is currently at **version 0.21.3** — see the
+> ZFontManager is currently at **version 0.21.4** — see the
 > [changelog](CHANGELOG.md) for what's new. It's already very usable
 > day-to-day, but expect the occasional rough edge — and please
 > [report anything odd](https://github.com/TheHolyOneZ/ZFontManager/issues)!
@@ -238,6 +239,22 @@ address and protocol it already knows work.
 > [!NOTE]
 > Affinity by Canva ships for Windows and macOS only, so this section is
 > hidden on Linux and the watcher never runs there.
+
+### Fonts in PhotoCraft, VectorCraft and DesignCraft
+
+The ArtCraft apps find the fonts you switch on in ZFontManager. There is
+nothing to set up, and none of them needs a restart for a new font:
+
+| App | Font switched on | Font switched off |
+| --- | --- | --- |
+| **PhotoCraft** 0.25.0 | there when you go back to its window | gone after a restart |
+| **VectorCraft** 0.27.0 | there after a few seconds | gone after a few seconds |
+| **DesignCraft** 0.23.0 | after **Type → Reload Fonts** | after **Type → Reload Fonts** |
+
+On Linux these apps read the font folders themselves. A font that lies in a
+system font folder or in your own font folder stays in their lists even when
+it is switched off. Keep fonts you switch often in a watched folder, there it
+works as in the table.
 
 ### Edit and test fonts with ZFontStudio
 
@@ -408,6 +425,11 @@ moves to the Trash you see which file goes and which one stays, and both are
 checked again at that moment. Files with the same name but different content
 stay a name conflict. Several paths that lead to one file, through a symlink or
 a hard link, count as one file, so there is no warning and nothing to delete.
+
+With two versions of a font, say the original and one you repaired, **Use for
+preview** on a file decides which one the previews show. It only changes what
+you see in ZFontManager, not which file is switched on. The choice is kept
+after a restart.
 
 As long as no more than one copy is switched on — the same font as both `.ttf`
 and `.otf`, say — nothing is wrong for other apps, and the panel says so calmly

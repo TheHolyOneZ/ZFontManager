@@ -228,6 +228,8 @@
   "detail.deleteCopyBody": "移到垃圾桶：\n{path}\n\n保留：\n{kept}",
   "detail.deleteCopyInPlace": "從字型庫移除，檔案本身仍保留在磁碟上：\n{path}\n\n保留在字型庫中：\n{kept}",
   "detail.deleteCopyOff": "保留的副本處於關閉狀態。在你開啟它之前，其他應用程式找不到這款字型。",
+  "detail.shownInPreview": "預覽中顯示",
+  "detail.useForPreview": "用於預覽",
   "detail.glyphs": "字形",
   "detail.clickToCopy": "點擊複製",
   "detail.license": "授權",

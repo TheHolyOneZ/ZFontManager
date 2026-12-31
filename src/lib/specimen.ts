@@ -2,6 +2,7 @@ import { save } from "@tauri-apps/plugin-dialog";
 import { toast } from "../design/primitives/Toast";
 import { loadFaceCss } from "./fontLoader";
 import { ipc } from "./ipc";
+import { leadFace } from "./familyState";
 import type { Family } from "../state/fontStore";
 import { t } from "./i18n";
 
@@ -41,8 +42,7 @@ export async function renderSpecimenPng(
   family: Family,
   sampleText: string,
 ): Promise<Uint8Array> {
-  const lead =
-    family.faces.find((f) => f.style === "Regular") ?? family.faces[0];
+  const lead = leadFace(family.faces);
   {
     const css = await loadFaceCss(lead);
     await document.fonts.load(`16px "${css}"`);

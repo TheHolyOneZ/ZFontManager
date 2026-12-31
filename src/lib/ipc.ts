@@ -40,6 +40,7 @@ export interface FontFace {
   installable: boolean;
   deactivatable: boolean;
   active: boolean;
+  preferred?: boolean;
 }
 
 export interface FileCheck {

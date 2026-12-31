@@ -236,6 +236,8 @@
   "detail.deleteCopyBody": "Va a la papelera:\n{path}\n\nSe queda:\n{kept}",
   "detail.deleteCopyInPlace": "Sale de tu biblioteca, el archivo sigue en el disco:\n{path}\n\nSe queda en tu biblioteca:\n{kept}",
   "detail.deleteCopyOff": "La copia que se queda está desactivada. Las demás apps no encontrarán esta fuente hasta que la actives.",
+  "detail.shownInPreview": "En la vista previa",
+  "detail.useForPreview": "Usar en la vista previa",
   "detail.glyphs": "Glifos",
   "detail.clickToCopy": "clic para copiar",
   "detail.license": "Licencia",
